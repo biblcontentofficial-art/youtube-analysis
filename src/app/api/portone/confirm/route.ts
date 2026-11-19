@@ -54,7 +54,8 @@ async function verifyAndActivate(req: NextRequest, paymentId: string, plan: Port
 
   // DB 저장
   await Promise.all([
-    upsertSubscription({ userId, plan, billingKey: paymentId, customerKey: userId }),
+    // 일회성 결제: paymentId 는 빌링키가 아니라 null 로 둔다(크론이 재청구를 시도하지 않게)
+    upsertSubscription({ userId, plan, billingKey: null, customerKey: userId }),
     insertPayment({ userId, plan, amount: planData.amount, orderId: paymentId, paymentKey: paymentId, status: "success", raw: payment }),
   ]);
 

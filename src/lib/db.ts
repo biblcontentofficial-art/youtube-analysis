@@ -7,6 +7,7 @@
  */
 
 import { getSupabase } from "./supabase";
+import { sendBillingAlert } from "./billingAlert";
 
 // ─────────────────────────────────────────────────────────────
 // 타입 정의
@@ -18,6 +19,7 @@ export interface Subscription {
   id: string;
   user_id: string;
   plan: string;
+  period: "monthly" | "yearly";
   billing_key: string | null;
   customer_key: string | null;
   status: SubscriptionStatus;
@@ -43,16 +45,27 @@ export interface Payment {
 // 구독 (subscriptions)
 // ─────────────────────────────────────────────────────────────
 
-/** 구독 생성 또는 업데이트 (결제 성공 시 호출) */
+/**
+ * subscriptions 에 쓰는 칼럼 전부. 결제 크론이 매일 이 목록으로 조회해 보고, 칼럼이 하나라도 없으면 소유자에게 알린다
+ * (2026-04~11 period 칼럼 누락 사고 재발 방지). 여기에 칼럼을 추가하면 DB 에도 같이 추가할 것.
+ */
+export const SUBSCRIPTION_COLUMNS =
+  "user_id,plan,period,billing_key,customer_key,status,started_at,next_billing_at,cancelled_at,updated_at";
+
+/**
+ * 구독 생성 또는 업데이트 (결제 성공 시 호출). 저장되면 true.
+ * billingKey 가 없으면(일회성 결제) null 로 저장 → 결제 크론이 재청구하지 않는다.
+ * 실패하면 3번까지 다시 시도하고, 그래도 실패하면 소유자에게 메일로 알린다(돈은 이미 빠져나간 상태라 사람이 처리해야 한다).
+ */
 export async function upsertSubscription(params: {
   userId: string;
   plan: string;
-  billingKey: string;
+  billingKey: string | null;
   customerKey: string;
   period?: "monthly" | "yearly";
-}) {
+}): Promise<boolean> {
   const db = getSupabase();
-  if (!db) return; // DB 없으면 스킵 (서비스 계속 동작)
+  if (!db) return false; // DB 없으면 스킵 (서비스 계속 동작)
 
   const period = params.period === "monthly" ? "monthly" : "yearly";
   const nextBillingAt = new Date();
@@ -63,22 +76,37 @@ export async function upsertSubscription(params: {
     nextBillingAt.setMonth(nextBillingAt.getMonth() + 1);
   }
 
-  const { error } = await db.from("subscriptions").upsert(
-    {
-      user_id: params.userId,
-      plan: params.plan,
-      period,
-      billing_key: params.billingKey,
-      customer_key: params.customerKey,
-      status: "active",
-      next_billing_at: nextBillingAt.toISOString(),
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" }
-  );
+  const row = {
+    user_id: params.userId,
+    plan: params.plan,
+    period,
+    billing_key: params.billingKey || null,
+    customer_key: params.customerKey,
+    status: "active",
+    next_billing_at: nextBillingAt.toISOString(),
+    cancelled_at: null, // 해지 후 다시 가입한 경우 해지 표시를 지운다
+    updated_at: new Date().toISOString(),
+  };
 
-  // 저장 실패를 조용히 넘기면 정기결제·해지·만료가 전부 멈춘다(2026-04~11 period 칼럼 누락 사고). 큰 소리로 남긴다
-  if (error) console.error("[CRITICAL] upsertSubscription 실패 — 구독이 저장되지 않음:", params.userId, params.plan, error);
+  let lastError: unknown = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const { error } = await db.from("subscriptions").upsert(row, { onConflict: "user_id" });
+    if (!error) return true;
+    lastError = error;
+    await new Promise((r) => setTimeout(r, 400 * attempt));
+  }
+
+  // 저장 실패를 조용히 넘기면 정기결제·해지·만료가 전부 멈춘다(2026-04~11 period 칼럼 누락 사고). 소유자에게 바로 알린다
+  const err = lastError as { message?: string; code?: string } | null;
+  await sendBillingAlert("구독 저장 실패 — 결제는 됐는데 구독이 저장되지 않았습니다", [
+    `회원 ID: ${params.userId}`,
+    `플랜: ${params.plan} (${period === "monthly" ? "월간" : "연간"})`,
+    `카드 키 있음: ${params.billingKey ? "예" : "아니오"}`,
+    `오류: ${err?.code ?? ""} ${err?.message ?? String(lastError)}`,
+    "",
+    "이대로 두면 다음 달 자동 결제·해지·만료가 되지 않습니다. 오류 원인을 고친 뒤 이 회원의 구독 행을 채워야 합니다.",
+  ]);
+  return false;
 }
 
 /** 구독 취소 */
@@ -141,7 +169,18 @@ export async function insertPayment(params: {
     paid_at: new Date().toISOString(),
   });
 
-  if (error) console.error("insertPayment error:", error);
+  if (error) {
+    console.error("insertPayment error:", error);
+    // 성공한 결제의 이력이 빠지면 매출·환불 근거가 사라진다. 실패 결제 이력은 로그로 충분
+    if (params.status === "success") {
+      await sendBillingAlert("결제 이력 저장 실패", [
+        `회원 ID: ${params.userId}`,
+        `플랜: ${params.plan} / 금액: ${params.amount.toLocaleString("ko-KR")}원`,
+        `주문번호: ${params.orderId}`,
+        `오류: ${error.code ?? ""} ${error.message}`,
+      ]);
+    }
+  }
 }
 
 /** 결제 상태 업데이트 (환불 처리 시 사용) */

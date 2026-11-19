@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
 
     // ── DB 저장 ────────────────────────────────────────────────────────
     await Promise.allSettled([
-      upsertSubscription({ userId, plan, billingKey: "", customerKey: userId }),
+      upsertSubscription({ userId, plan, billingKey: null, customerKey: userId }),
       insertPayment({
         userId,
         plan,

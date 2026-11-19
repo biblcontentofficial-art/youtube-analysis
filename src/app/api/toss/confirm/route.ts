@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
     // 플랜 업데이트 + DB 저장 (best-effort)
     await Promise.allSettled([
       updateUserPlan(userId, plan),
-      upsertSubscription({ userId, plan, billingKey: "", customerKey: userId }),
+      upsertSubscription({ userId, plan, billingKey: null, customerKey: userId }),
       insertPayment({
         userId,
         plan,
