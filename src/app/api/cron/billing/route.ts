@@ -8,6 +8,7 @@
  * PG 구분: billing_key가 "portone:" prefix이면 PortOne, 아니면 Toss
  *
  * 취소된(cancelled) 구독의 경우: next_billing_at이 지났으면 Clerk 플랜을 free로 내림.
+ * billing_key 없는 active 구독도 next_billing_at이 지나면 free로 내림(재청구 불가).
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -38,7 +39,17 @@ export async function GET(req: NextRequest) {
     .eq("status", "cancelled")
     .lte("next_billing_at", now);
 
-  const expired = expiredSubs ?? [];
+  // ── 1-b. 결제일이 지났는데 billing_key 가 없는 active 구독 → 재청구할 수 없으니 free 로 내린다 ──
+  // 2026-04~11 구독 저장 버그(period 칼럼 누락)로 카드 키가 보관되지 않은 가입자가 갱신 결제 없이 플랜을 계속 쓰던 문제 방지.
+  // 다시 쓰려면 /pricing 에서 카드를 재등록(결제)해야 한다.
+  const { data: keylessDue } = await db
+    .from("subscriptions")
+    .select("user_id")
+    .eq("status", "active")
+    .is("billing_key", null)
+    .lte("next_billing_at", now);
+
+  const expired = [...(expiredSubs ?? []), ...(keylessDue ?? [])];
 
   for (const sub of expired) {
     try {
