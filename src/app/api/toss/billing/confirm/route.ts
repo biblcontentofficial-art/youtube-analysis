@@ -95,7 +95,7 @@ export async function GET(req: NextRequest) {
       await insertPayment({
         userId,
         plan,
-        amount: planData.amount,
+        amount: chargeAmount, // 실제 청구액(연간이면 연간 일시불). 예전엔 월 금액을 적어 이력이 틀렸다
         orderId,
         status: "failed",
         raw: err,
@@ -124,7 +124,7 @@ export async function GET(req: NextRequest) {
       insertPayment({
         userId,
         plan,
-        amount: planData.amount,
+        amount: chargeAmount, // 실제 청구액(연간이면 연간 일시불). 예전엔 월 금액을 적어 이력이 틀렸다
         orderId,
         paymentKey: chargeData.paymentKey,
         status: "success",

@@ -77,7 +77,8 @@ export async function upsertSubscription(params: {
     { onConflict: "user_id" }
   );
 
-  if (error) console.error("upsertSubscription error:", error);
+  // 저장 실패를 조용히 넘기면 정기결제·해지·만료가 전부 멈춘다(2026-04~11 period 칼럼 누락 사고). 큰 소리로 남긴다
+  if (error) console.error("[CRITICAL] upsertSubscription 실패 — 구독이 저장되지 않음:", params.userId, params.plan, error);
 }
 
 /** 구독 취소 */
