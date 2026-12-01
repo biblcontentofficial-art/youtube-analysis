@@ -93,10 +93,10 @@ export default function TeamBiblConsultingPage() {
       <div className="sticky top-[var(--nav-h)] z-30 hidden border-b border-line bg-canvas nav:block">
         <div className="mx-auto flex h-14 max-w-wide items-center justify-between px-6 lg:px-8">
           <Link
-            href="/studio"
+            href="/"
             className="inline-flex h-11 items-center gap-1.5 text-body-sm font-medium text-fg-3 transition-colors hover:text-fg"
           >
-            <span aria-hidden="true">←</span> 스튜디오
+            <span aria-hidden="true">←</span> 홈
           </Link>
           <ReserveButton className={buttonClass({ variant: "secondary", size: "sm" })}>
             5기 사전예약
