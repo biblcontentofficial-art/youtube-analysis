@@ -47,11 +47,11 @@ export default function ResultFootCards({ showPlanCard = true }: { showPlanCard?
           </Link>
         </aside>
       )}
-      <aside aria-label="팀비블 1:1 유튜브 컨설팅 안내" className={FOOT_CARD}>
+      <aside aria-label="1:1 유튜브 컨설팅 (팀비블 5기 사전신청) 안내" className={FOOT_CARD}>
         <div className="flex items-start gap-4">
           <ChannelAvatar src={BIBL_AVATAR} size={48} className="size-12" />
           <div>
-            <p className="text-caption text-fg-3">팀비블 1:1 유튜브 컨설팅</p>
+            <p className="text-caption text-fg-3">1:1 유튜브 컨설팅 (팀비블 5기 사전신청)</p>
             <p className="mt-1 text-lead font-bold leading-[1.45] text-fg">
               검색 결과를 어떤 영상으로 만들지 막막하다면, 비블과 1:1로 정하세요
             </p>

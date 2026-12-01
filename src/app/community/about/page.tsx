@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
+import { HIDDEN_SERVICES } from "@/lib/hiddenServices";
 
 export const metadata: Metadata = {
   title: "소개 | 비블 커뮤니티",
@@ -94,12 +95,14 @@ export default function CommunityAboutPage() {
         >
           커뮤니티 시작하기
         </Link>
-        <Link
-          href="/studio"
-          className={buttonClass({ variant: "secondary", size: "lg" })}
-        >
-          유튜브 채널 대행 문의
-        </Link>
+        {!HIDDEN_SERVICES.agency && (
+          <Link
+            href="/studio"
+            className={buttonClass({ variant: "secondary", size: "lg" })}
+          >
+            유튜브 채널 대행 문의
+          </Link>
+        )}
       </section>
     </div>
   );

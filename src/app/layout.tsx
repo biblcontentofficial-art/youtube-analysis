@@ -7,6 +7,7 @@ import ReferralApply from "./_components/ReferralApply";
 import KakaoChatButton from "./_components/KakaoChatButton";
 import { Logo } from "@/components/ui/logo";
 import { OG_DEFAULT, OG_IMAGE } from "@/lib/seo";
+import { withoutHiddenServices } from "@/lib/hiddenServices";
 import "./globals.css";
 
 
@@ -309,9 +310,11 @@ const FOOTER_GROUPS: { title: string; items: { href: string; label: string; pref
   {
     title: "비블과 함께",
     items: [
-      { href: "/studio/class/consulting", label: "팀비블 1:1 유튜브 컨설팅", prefetch: false },
-      { href: "/studio", label: "유튜브 채널 대행" },
-      { href: "/incubating", label: "브랜드 인큐베이팅" },
+      { href: "/studio/class/consulting", label: "1:1 유튜브 컨설팅 (팀비블 5기 사전신청)", prefetch: false },
+      ...withoutHiddenServices([
+        { href: "/studio", label: "유튜브 채널 대행" },
+        { href: "/incubating", label: "브랜드 인큐베이팅" },
+      ]),
     ],
   },
   {

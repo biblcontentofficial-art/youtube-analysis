@@ -16,6 +16,10 @@ import { cx } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SearchIcon } from "@/components/ui/icons";
 import HomeResultPreview from "./HomeResultPreview";
+import { HIDDEN_SERVICES } from "@/lib/hiddenServices";
+
+/** 보이는 서비스 수(트렌드 서치·컨설팅·커뮤니티 3개 + 숨기지 않은 대행·인큐베이팅) */
+const SERVICE_COUNT = 3 + (HIDDEN_SERVICES.agency ? 0 : 1) + (HIDDEN_SERVICES.incubating ? 0 : 1);
 
 /** 마케팅 카드(누를 수 있는 카드라 hover 는 선 색, 사진 카드는 사진만 1.02 확대) + 카드 둘레 포커스 링 */
 const CARD =
@@ -157,7 +161,7 @@ export default function HomeServices() {
   return (
     <section id="services" aria-labelledby="services-title" className="scroll-mt-16 border-b border-line">
       <div className="mx-auto max-w-wide px-6 py-16 md:py-24 lg:px-8">
-        <SectionHeader caption="비블랩 서비스 5가지" label="SERVICES" animate="rise" />
+        <SectionHeader caption={`비블랩 서비스 ${SERVICE_COUNT}가지`} label="SERVICES" animate="rise" />
         <h2 id="services-title" data-animate="rise" className="text-h3 md:text-h1">
           <span className="block text-fg-3">여러분의 유튜브 성공을</span>
           <span className="block">돕기 위해 연구합니다</span>
@@ -177,45 +181,49 @@ export default function HomeServices() {
                 alt: "1:1 유튜브 컨설팅 팀비블 썸네일. 칠판 앞에서 마주 앉아 이야기하는 비블과 수강생",
                 position: "object-center",
               }}
-              title="팀비블 1:1 유튜브 컨설팅"
+              title="1:1 유튜브 컨설팅 (팀비블 5기 사전신청)"
               href="/studio/class/consulting#reserve"
               desc="유튜브 채널 성장과 함께 사업을 성장시키는 방법까지, 비블이 1:1로 함께합니다."
               price="월 49만원"
               meta={["매주 1:1 미팅", "VOD 100강", "오프라인 커뮤니티"]}
               more="5기 사전예약하기"
             />
-            <PhotoCard
-              className="lg:col-span-6"
-              img={{
-                src: "/home/svc-studio-photo.webp",
-                width: 736,
-                height: 981,
-                alt: "흰 배경 촬영 스튜디오에서 조명을 세우고 촬영을 준비하는 사람들",
-                position: "object-[50%_60%]",
-              }}
-              title="유튜브 채널 대행"
-              href="/studio/consulting"
-              desc={`검증된 유튜브 전문가와 성장을 함께하세요. 기획${DOT}촬영${DOT}편집${DOT}업로드${DOT}채널관리까지 책임지고 운영해드립니다.`}
-              price="월 350만원"
-              meta={["부가세 별도", "롱폼 4개 + 숏폼 10개"]}
-              more="채널 대행 문의하기"
-            />
-            <PhotoCard
-              className="lg:col-span-6"
-              img={{
-                src: "/home/svc-incubating-2.webp",
-                width: 736,
-                height: 981,
-                alt: "높은 창가의 회의 테이블에 둘러앉아 이야기하는 사람들(흑백 사진)",
-                position: "object-[50%_78%]",
-              }}
-              title="브랜드 인큐베이팅"
-              href="/incubating"
-              desc={`채널 기획${DOT}제작${DOT}마케팅${DOT}상품화는 레이블이, 선생님은 가르치는 일에만 집중합니다.`}
-              price={`영어${DOT}수학 선생님 모집`}
-              meta={[`오픈채팅${DOT}메일로 지원`]}
-              more="오픈채팅으로 지원하기"
-            />
+            {!HIDDEN_SERVICES.agency && (
+              <PhotoCard
+                className="lg:col-span-6"
+                img={{
+                  src: "/home/svc-studio-photo.webp",
+                  width: 736,
+                  height: 981,
+                  alt: "흰 배경 촬영 스튜디오에서 조명을 세우고 촬영을 준비하는 사람들",
+                  position: "object-[50%_60%]",
+                }}
+                title="유튜브 채널 대행"
+                href="/studio/consulting"
+                desc={`검증된 유튜브 전문가와 성장을 함께하세요. 기획${DOT}촬영${DOT}편집${DOT}업로드${DOT}채널관리까지 책임지고 운영해드립니다.`}
+                price="월 350만원"
+                meta={["부가세 별도", "롱폼 4개 + 숏폼 10개"]}
+                more="채널 대행 문의하기"
+              />
+            )}
+            {!HIDDEN_SERVICES.incubating && (
+              <PhotoCard
+                className="lg:col-span-6"
+                img={{
+                  src: "/home/svc-incubating-2.webp",
+                  width: 736,
+                  height: 981,
+                  alt: "높은 창가의 회의 테이블에 둘러앉아 이야기하는 사람들(흑백 사진)",
+                  position: "object-[50%_78%]",
+                }}
+                title="브랜드 인큐베이팅"
+                href="/incubating"
+                desc={`채널 기획${DOT}제작${DOT}마케팅${DOT}상품화는 레이블이, 선생님은 가르치는 일에만 집중합니다.`}
+                price={`영어${DOT}수학 선생님 모집`}
+                meta={[`오픈채팅${DOT}메일로 지원`]}
+                more="오픈채팅으로 지원하기"
+              />
+            )}
             <PhotoCard
               className="lg:col-span-6"
               img={{

@@ -1,3 +1,4 @@
+import { isHiddenServicePath } from "@/lib/hiddenServices";
 import { getSupabase } from "@/lib/supabase";
 
 // 칼럼 새 글이 들어오도록 한 시간마다 다시 만든다(빌드 때 한 번 굳지 않게)
@@ -51,6 +52,7 @@ async function columnItems(baseUrl: string): Promise<string[]> {
 export async function GET() {
   const baseUrl = "https://bibllab.com";
 
+  // 숨긴 서비스(채널 대행·인큐베이팅) 페이지는 싣지 않는다(src/lib/hiddenServices.ts)
   const pages = [
     { title: "비블랩 - 유튜브 키워드·채널 분석 도구", url: "/", date: "2026-04-11" },
     { title: "영상 찾기 - 유튜브 키워드 검색", url: "/search", date: "2026-04-11" },
@@ -58,10 +60,10 @@ export async function GET() {
     { title: "스레드 분석", url: "/threads", date: "2026-04-11" },
     { title: "요금제", url: "/pricing", date: "2026-04-11" },
     { title: "비블 TMK STUDIO", url: "/studio", date: "2026-04-11" },
-    { title: "팀비블 - 유튜브 1:1 컨설팅", url: "/studio/class/consulting", date: "2026-04-11" },
+    { title: "1:1 유튜브 컨설팅 (팀비블 5기 사전신청)", url: "/studio/class/consulting", date: "2026-04-11" },
     { title: "무료 상담 신청", url: "/studio/consulting", date: "2026-04-11" },
     { title: "비블랩 소개", url: "/about", date: "2026-04-11" },
-  ];
+  ].filter((p) => !isHiddenServicePath(p.url));
 
   const pageItems = pages
     .map(

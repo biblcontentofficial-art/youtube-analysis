@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
+import { isHiddenServicePath } from "@/lib/hiddenServices";
+import { isAdminEmail } from "@/lib/adminAuth";
 
 // www.bibllab.com → bibllab.com 리다이렉트
 function handleWwwRedirect(req: NextRequest): NextResponse | null {
@@ -55,6 +57,25 @@ function isProtectedRoute(pathname: string): boolean {
   return protectedPaths.some((p) => pathname.startsWith(p));
 }
 
+/** 미들웨어에서 쿠키 세션으로 로그인 사용자 조회(보호 경로·숨긴 페이지에서만 부른다) */
+async function getMiddlewareUser(req: NextRequest) {
+  const { createServerClient } = await import("@supabase/ssr");
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return req.cookies.getAll();
+        },
+        setAll() {},
+      },
+    }
+  );
+  const { data: { user } } = await supabase.auth.getUser();
+  return user;
+}
+
 export default async function middleware(req: NextRequest) {
   // 🚨 점검 모드: Vercel 환경변수 MAINTENANCE_MODE=true 설정 시 활성화
   if (process.env.MAINTENANCE_MODE === "true") {
@@ -82,22 +103,21 @@ export default async function middleware(req: NextRequest) {
   // Supabase 세션 갱신 (모든 요청)
   const response = await updateSession(req);
 
+  // 숨긴 서비스 페이지(채널 대행·브랜드 인큐베이팅, src/lib/hiddenServices.ts): 관리자 외에는 404 화면.
+  // 페이지 파일은 남겨 두고 다시 켜면 그대로 돌아온다(소유자 요청 2026-12-01)
+  if (isHiddenServicePath(req.nextUrl.pathname)) {
+    const user = await getMiddlewareUser(req);
+    if (!user?.email || !isAdminEmail(user.email)) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/__hidden-service"; // 없는 경로 → not-found 화면 + 404 상태
+      url.search = "";
+      return NextResponse.rewrite(url);
+    }
+  }
+
   // 보호된 라우트 체크 — API는 라우트 핸들러에서 자체 체크
   if (isProtectedRoute(req.nextUrl.pathname) && !req.nextUrl.pathname.startsWith("/api/")) {
-    const { createServerClient } = await import("@supabase/ssr");
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return req.cookies.getAll();
-          },
-          setAll() {},
-        },
-      }
-    );
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getMiddlewareUser(req);
     if (!user) {
       const url = req.nextUrl.clone();
       url.pathname = "/sign-in";

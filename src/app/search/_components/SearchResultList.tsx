@@ -34,6 +34,7 @@ import { TABLE, TH, TH_SORT, TH_SORT_ACTIVE } from "@/components/ui/table";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { Video } from "@/types";
 import { getMoreVideos } from "../actions";
+import { HIDDEN_SERVICES } from "@/lib/hiddenServices";
 
 interface Props {
   initialData: Video[];
@@ -510,6 +511,8 @@ export default function SearchResultList({
                   {renderReportButton()}
                   {renderCollectButton()}
                 </span>
+                {/* 채널 대행 숨김 중이면 빠진다(src/lib/hiddenServices.ts) */}
+                {!HIDDEN_SERVICES.agency && (
                 <Link
                   href={`/studio/consulting?source=keyword&query=${encodeURIComponent(query)}`}
                   title="이 키워드로 유튜브 채널 대행 문의하기"
@@ -517,6 +520,7 @@ export default function SearchResultList({
                 >
                   유튜브 채널 대행 문의 <span aria-hidden="true">→</span>
                 </Link>
+                )}
               </div>
             </div>
             {canAlgorithm && (

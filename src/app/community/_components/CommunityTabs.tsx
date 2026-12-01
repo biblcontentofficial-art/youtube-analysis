@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TAB, TAB_BAR, TAB_LIST } from "@/components/ui/tabs";
+import { withoutHiddenServices } from "@/lib/hiddenServices";
 
 interface Tab {
   href: string;
@@ -36,13 +37,14 @@ function isActiveTab(pathname: string, href: string): boolean {
 export default function CommunityTabs({ isModerator }: { isModerator: boolean }) {
   const pathname = usePathname() || "/community";
 
-  const tabs: Tab[] = [
+  // 브랜드 인큐베이팅은 숨김 중이면 빠진다(src/lib/hiddenServices.ts)
+  const tabs: Tab[] = withoutHiddenServices([
     { href: "/community", label: "커뮤니티" },
     { href: "/incubating", label: "브랜드 인큐베이팅" },
     { href: "/community/ranking", label: "랭킹" },
     { href: "/community/about", label: "소개" },
     ...(isModerator ? [{ href: "/community/admin", label: "관리" }] : []),
-  ];
+  ]);
 
   return (
     <nav aria-label="커뮤니티 메뉴" className={TAB_BAR}>

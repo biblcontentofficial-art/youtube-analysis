@@ -8,6 +8,7 @@ import NavUser, { useSessionUser } from "./NavUser";
 import SearchUsageBadge from "./SearchUsageBadge";
 import NavMenuSheet, { type NavSheetFooter, type NavSheetGroup } from "./NavMenuSheet";
 import NavHeightObserver from "./NavHeightObserver";
+import { withoutHiddenServices } from "@/lib/hiddenServices";
 
 /**
  * 전역 네비(DESIGN 6.2, 레이아웃 F). 루트 레이아웃의 정적 렌더를 지키려고 경로 분기·현재 위치·로그인 표시는
@@ -37,17 +38,18 @@ const isAppRoute = (p: string) => APP_TOOL_ROUTES.some((b) => under(p, b)) || un
 /** 로그인·가입 화면: 오른쪽 로그인·시작하기를 숨긴다 */
 const isAuthRoute = (p: string) => ["/sign-in", "/sign-up", "/sso-callback"].some((b) => under(p, b));
 
-const WITH_BIBL: NavItem[] = [
+// 채널 대행·브랜드 인큐베이팅은 숨김(2026-12-01, src/lib/hiddenServices.ts 에서 다시 켤 수 있음)
+const WITH_BIBL: NavItem[] = withoutHiddenServices([
   {
     href: "/studio/class/consulting",
-    label: "팀비블 1:1 유튜브 컨설팅",
+    label: "1:1 유튜브 컨설팅 (팀비블 5기 사전신청)",
     prefetch: false,
     match: (p) => under(p, "/studio/class/consulting"),
   },
   // 대행 링크는 결정 1 답 전까지 지금 값(/studio) 유지
   { href: "/studio", label: "유튜브 채널 대행", match: (p) => p === "/studio" || under(p, "/studio/consulting") },
   { href: "/incubating", label: "브랜드 인큐베이팅", match: (p) => under(p, "/incubating") },
-];
+]);
 
 const DIY: NavItem[] = [
   { href: "/trend-search", label: "유튜브 트렌드 서치", match: (p) => APP_TOOL_ROUTES.some((b) => under(p, b)) },

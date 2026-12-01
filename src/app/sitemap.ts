@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next'
 import { getSupabase } from '@/lib/supabase'
+import { isHiddenServicePath } from '@/lib/hiddenServices'
 
 // 칼럼 새 글이 들어오도록 한 시간마다 다시 만든다(빌드 때 한 번 굳지 않게)
 export const revalidate = 3600
@@ -8,7 +9,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://bibllab.com'
   const now = new Date()
 
-  const staticUrls: MetadataRoute.Sitemap = [
+  // 숨긴 서비스(채널 대행·인큐베이팅) 페이지는 빼고 싣는다(src/lib/hiddenServices.ts)
+  const allStaticUrls: MetadataRoute.Sitemap = [
     // 주력: 유튜브 채널 대행 (TMK STUDIO)
     {
       url: `${baseUrl}/studio`,
@@ -98,6 +100,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.3,
     },
   ]
+  const staticUrls = allStaticUrls.filter((u) => !isHiddenServicePath(new URL(u.url).pathname))
 
   // 비블 bibl 칼럼 글 동적 추가 (커뮤니티 column 게시판, 게시된 글). 옛 posts 테이블·/insights/[slug] 는 리다이렉트라 뺀다
   try {

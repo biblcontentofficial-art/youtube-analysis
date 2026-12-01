@@ -3,6 +3,7 @@
  * (DB 접근은 서버에서 getSupabase() 서비스 롤로만 수행한다)
  */
 import { isAdmin, canEditInsights } from "@/lib/adminAuth";
+import { HIDDEN_SERVICES } from "@/lib/hiddenServices";
 
 // ── 타입 ────────────────────────────────────────────────────────
 export type ReadRole = "all" | "member";
@@ -163,7 +164,8 @@ export const RESERVED_BOARD_SLUGS: string[] = [
  * (사이드바·모바일 칩에서 사용 — 게시판 자체는 유지되고 글도 전체글보기에 남는다)
  */
 export const BOARD_LINK_OVERRIDES: Record<string, string> = {
-  agency: "/studio",
+  // 채널 대행 페이지를 숨긴 동안은 게시판 피드 그대로 연다(src/lib/hiddenServices.ts)
+  ...(HIDDEN_SERVICES.agency ? {} : { agency: "/studio" }),
   consult: "/studio/class/consulting",
 };
 

@@ -12,10 +12,18 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import ChannelAvatar from "./ChannelAvatar";
 import CountUp from "./CountUp";
+import { HIDDEN_SERVICES } from "@/lib/hiddenServices";
 import { getProofChannels, PROOF_CHANNELS_FALLBACK } from "@/lib/proofChannels";
 
 /** 가운뎃점에서 줄이 갈리지 않게 앞뒤에 WORD JOINER(U+2060) */
 const DOT = "⁠·⁠";
+
+/** 소개 문구의 서비스 나열(단어 안은 줄바꿈 없는 공백). 숨긴 서비스(src/lib/hiddenServices.ts)는 뺀다 */
+const INTRO_SERVICES = [
+  "1:1 컨설팅",
+  ...(HIDDEN_SERVICES.agency ? [] : ["채널 대행"]),
+  ...(HIDDEN_SERVICES.incubating ? [] : ["브랜드 인큐베이팅"]),
+].join(", ");
 
 /** 채널 줄의 한 줄 설명. 없으면 데이터의 분야 값 */
 const CHANNEL_NOTE: Record<string, string> = {
@@ -79,7 +87,7 @@ export default async function HomeIntroHero() {
               </span>
             </h1>
             <p className="mt-4 max-w-[34em] text-body text-fg-2 lg:mt-5 lg:text-lead">
-              {`골프${DOT}영어${DOT}수영${DOT}비즈니스 채널을 직접 기획하고 운영합니다. 비블랩은 그 방법으로 1:1 컨설팅, 채널 대행, 브랜드 인큐베이팅을 합니다.`}
+              {`골프${DOT}영어${DOT}수영${DOT}비즈니스 채널을 직접 기획하고 운영합니다. 비블랩은 그 방법으로 ${INTRO_SERVICES}을 합니다.`}
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row lg:mt-8">
               <Link href="#services" className={buttonClass({ size: "lg" })}>
