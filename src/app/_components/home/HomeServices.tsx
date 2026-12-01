@@ -182,7 +182,7 @@ export default function HomeServices() {
                 position: "object-center",
               }}
               title="1:1 유튜브 컨설팅 (팀비블 5기 사전신청)"
-              href="/studio/class/consulting#reserve"
+              href="/teambibl#reserve"
               desc="유튜브 채널 성장과 함께 사업을 성장시키는 방법까지, 비블이 1:1로 함께합니다."
               price="월 49만원"
               meta={["매주 1:1 미팅", "VOD 100강", "오프라인 커뮤니티"]}

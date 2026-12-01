@@ -14,7 +14,7 @@ export const HIDDEN_SERVICES = {
 } as const;
 
 /** 대행 상담 신청 대신 보낼 곳(1:1 컨설팅) */
-export const AGENCY_FALLBACK_HREF = "/studio/class/consulting";
+export const AGENCY_FALLBACK_HREF = "/teambibl";
 
 /** 이 경로가 숨긴 서비스 페이지인지. /studio/class·/studio/classroom 같은 다른 /studio 하위 경로는 해당하지 않는다 */
 export function isHiddenServicePath(pathname: string): boolean {

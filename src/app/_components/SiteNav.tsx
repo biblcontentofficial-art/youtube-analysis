@@ -41,10 +41,10 @@ const isAuthRoute = (p: string) => ["/sign-in", "/sign-up", "/sso-callback"].som
 // 채널 대행·브랜드 인큐베이팅은 숨김(2026-12-01, src/lib/hiddenServices.ts 에서 다시 켤 수 있음)
 const WITH_BIBL: NavItem[] = withoutHiddenServices([
   {
-    href: "/studio/class/consulting",
+    href: "/teambibl",
     label: "1:1 유튜브 컨설팅 (팀비블 5기 사전신청)",
     prefetch: false,
-    match: (p) => under(p, "/studio/class/consulting"),
+    match: (p) => under(p, "/teambibl"),
   },
   // 대행 링크는 결정 1 답 전까지 지금 값(/studio) 유지
   { href: "/studio", label: "유튜브 채널 대행", match: (p) => p === "/studio" || under(p, "/studio/consulting") },

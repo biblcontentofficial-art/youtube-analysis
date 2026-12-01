@@ -61,7 +61,7 @@ export default function ResultFootCards({ showPlanCard = true }: { showPlanCard?
             </p>
           </div>
         </div>
-        <Link href="/studio/class/consulting" className={FOOT_ACTION}>
+        <Link href="/teambibl" className={FOOT_ACTION}>
           컨설팅 알아보기
         </Link>
       </aside>

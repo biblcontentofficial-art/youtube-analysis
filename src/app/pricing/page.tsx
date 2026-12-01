@@ -186,7 +186,7 @@ export default function PricingPage() {
               </Link>
               <div className="mt-6 flex flex-col items-start border-t border-line pt-4">
                 <Link
-                  href="/studio/class/consulting"
+                  href="/teambibl"
                   className="inline-flex h-11 items-center gap-1.5 text-ui font-semibold text-fg transition-colors duration-150 hover:text-fg-2"
                 >
                   1:1 팀비블 신청하기 <span aria-hidden="true">→</span>

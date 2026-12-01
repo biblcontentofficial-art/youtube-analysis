@@ -85,7 +85,13 @@ const nextConfig = {
       {
         // team-bibl → consulting 경로 변경 (기존 링크·SEO 보호)
         source: "/studio/class/team-bibl",
-        destination: "/studio/class/consulting",
+        destination: "/teambibl",
+        permanent: true,
+      },
+      {
+        // 1:1 컨설팅 상세는 /teambibl 로 이전(소유자 요청 2026-12-01). 옛 주소·공유 링크 보호
+        source: "/studio/class/consulting",
+        destination: "/teambibl",
         permanent: true,
       },
     ];

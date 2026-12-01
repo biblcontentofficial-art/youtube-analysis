@@ -166,7 +166,7 @@ export const RESERVED_BOARD_SLUGS: string[] = [
 export const BOARD_LINK_OVERRIDES: Record<string, string> = {
   // 채널 대행 페이지를 숨긴 동안은 게시판 피드 그대로 연다(src/lib/hiddenServices.ts)
   ...(HIDDEN_SERVICES.agency ? {} : { agency: "/studio" }),
-  consult: "/studio/class/consulting",
+  consult: "/teambibl",
 };
 
 /**

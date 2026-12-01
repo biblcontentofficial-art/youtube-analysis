@@ -52,7 +52,7 @@ export default function HomeContact() {
           </div>
           <div data-animate="rise" className="lg:col-span-4">
             <Link
-              href={AGENCY_ON ? "/studio/consulting" : "/studio/class/consulting#reserve"}
+              href={AGENCY_ON ? "/studio/consulting" : "/teambibl#reserve"}
               className="inline-flex h-14 items-center justify-center whitespace-nowrap rounded-control bg-accent px-7 text-body font-bold text-accent-ink transition-colors duration-150 hover:bg-accent-hover active:bg-accent-active"
             >
               {AGENCY_ON ? "채널 대행 문의하기" : "5기 사전신청하기"}
@@ -60,7 +60,7 @@ export default function HomeContact() {
             <div className="mt-6 flex flex-col items-start border-t border-line pt-4">
               {AGENCY_ON && (
                 <Link
-                  href="/studio/class/consulting"
+                  href="/teambibl"
                   className="inline-flex h-11 items-center gap-1.5 text-ui font-semibold text-fg transition-colors duration-150 hover:text-fg-2"
                 >
                   1:1 팀비블 신청하기 <span aria-hidden="true">→</span>

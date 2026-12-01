@@ -60,7 +60,7 @@ export async function GET() {
     { title: "스레드 분석", url: "/threads", date: "2026-04-11" },
     { title: "요금제", url: "/pricing", date: "2026-04-11" },
     { title: "비블 TMK STUDIO", url: "/studio", date: "2026-04-11" },
-    { title: "1:1 유튜브 컨설팅 (팀비블 5기 사전신청)", url: "/studio/class/consulting", date: "2026-04-11" },
+    { title: "1:1 유튜브 컨설팅 (팀비블 5기 사전신청)", url: "/teambibl", date: "2026-04-11" },
     { title: "무료 상담 신청", url: "/studio/consulting", date: "2026-04-11" },
     { title: "비블랩 소개", url: "/about", date: "2026-04-11" },
   ].filter((p) => !isHiddenServicePath(p.url));

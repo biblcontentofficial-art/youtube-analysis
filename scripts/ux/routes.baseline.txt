@@ -129,11 +129,10 @@
 ○ /studio
 ○ /studio/class
 ● /studio/class/[slug]
-○ /studio/class/consulting
 ƒ /studio/classroom
 ƒ /studio/classroom/[courseId]
 ○ /studio/consulting
-ƒ /teambibl
+○ /teambibl
 ○ /terms
 ƒ /threads
 ƒ /threads/saved

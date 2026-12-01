@@ -127,7 +127,7 @@ const PLANS: PlanData[] = [
     monthlyOnly: true,
     // 4기 마감(2026-10-21): 결제 대신 컨설팅 페이지의 5기 사전예약 팝업으로. 결제 재개 시 Latpeed 주소로 되돌린다
     // https://www.latpeed.com/memberships/6969983ba5c296323a6eb78c/pay/eLjQa
-    externalUrl: "/studio/class/consulting#reserve",
+    externalUrl: "/teambibl#reserve",
   },
 ];
 
@@ -350,7 +350,7 @@ export default function PricingCards({
                 {plan.externalUrl && (
                   <div className="mt-1 flex justify-center">
                     <Link
-                      href="/studio/class/consulting"
+                      href="/teambibl"
                       className="inline-flex h-11 items-center gap-1.5 text-body-sm font-semibold text-fg transition-colors duration-150 hover:text-fg-2"
                     >
                       컨설팅 안내 보기 <span aria-hidden="true">→</span>

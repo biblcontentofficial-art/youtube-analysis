@@ -8,6 +8,6 @@ export async function GET(request: NextRequest) {
   const referrer = request.headers.get("referer");
   trackVisit("consulting", referrer); // fire-and-forget
 
-  const url = new URL("/studio/class/consulting", request.url);
+  const url = new URL("/teambibl", request.url);
   return NextResponse.redirect(url);
 }
