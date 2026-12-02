@@ -14,7 +14,8 @@ import { withoutHiddenServices } from "@/lib/hiddenServices";
  * 전역 네비(DESIGN 6.2, 레이아웃 F). 루트 레이아웃의 정적 렌더를 지키려고 경로 분기·현재 위치·로그인 표시는
  * 모두 이 클라이언트 잎에서만 한다(루트 레이아웃 auth()·cookies() 금지).
  *
- * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 커뮤니티 & 무료자료 │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅 · 요금제
+ * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 커뮤니티 & 무료자료 │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅
+ * - 요금제는 오른쪽 끝(사용량 배지·프로필 앞)에 따로 둔다(소유자 요청 2026-12-02)
  *   모두 흰 600(현재 위치는 accent). 오른쪽은 홈형 로그인·시작하기, 앱형 남은 횟수 배지 · 아바타
  * - 1280 미만: 56px 한 줄(로고 · 시작하기 또는 아바타 · 메뉴 버튼) + 전체 높이 메뉴 시트
  */
@@ -63,6 +64,8 @@ const NAV_LINK =
 /** 홈형 '비블과 함께'(사람 서비스) 강조: 흰 600 (지금 에메랄드 글자 대신) */
 const NAV_LINK_STRONG =
   "inline-flex h-9 items-center whitespace-nowrap rounded-control px-3 text-body-sm font-semibold text-fg transition-colors duration-150 hover:text-fg-2 aria-[current=page]:text-accent";
+
+const PRICING = DIY.find((i) => i.href === "/pricing")!;
 
 const SHEET_ID = "site-menu-sheet";
 
@@ -139,10 +142,18 @@ export default function SiteNav() {
           <nav aria-label="주 메뉴" className="hidden min-w-0 flex-1 items-center nav:flex">
             <NavList label="직접 하기" items={DIY.filter((i) => i.href !== "/pricing")} pathname={pathname} strong />
             <span aria-hidden="true" className="mx-3 h-4 w-px bg-line" />
-            <NavList label="비블과 함께" items={[...WITH_BIBL, ...DIY.filter((i) => i.href === "/pricing")]} pathname={pathname} strong />
+            <NavList label="비블과 함께" items={WITH_BIBL} pathname={pathname} strong />
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            {/* 요금제는 메뉴 맨 오른쪽(소유자 요청 2026-12-02) */}
+            <Link
+              href={PRICING.href}
+              aria-current={PRICING.match(pathname) ? "page" : undefined}
+              className={`${NAV_LINK_STRONG} hidden nav:inline-flex`}
+            >
+              {PRICING.label}
+            </Link>
             {user && <SearchUsageBadge />}
             <NavUser user={user} loaded={loaded} hideAuthLinks={authPage} />
             <button
