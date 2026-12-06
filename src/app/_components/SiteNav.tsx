@@ -27,6 +27,8 @@ export type NavItem = {
   prefetch?: false;
   /** 이 경로에서 현재 위치로 표시할지 */
   match: (pathname: string) => boolean;
+  /** 노란 그림자가 깜빡이는 강조(globals.css .nav-glow) */
+  glow?: true;
 };
 
 /** base 그 자체이거나 그 아래 경로 */
@@ -45,6 +47,7 @@ const WITH_BIBL: NavItem[] = withoutHiddenServices([
     href: "/teambibl",
     label: "1:1 유튜브 컨설팅 (팀비블 5기 사전신청)",
     prefetch: false,
+    glow: true, // 소유자 요청 2026-12-06: 노란 그림자 깜빡임
     match: (p) => under(p, "/teambibl"),
   },
   // 대행 링크는 결정 1 답 전까지 지금 값(/studio) 유지
@@ -78,7 +81,7 @@ function NavList({ label, items, pathname, strong }: { label: string; items: Nav
             href={item.href}
             prefetch={item.prefetch}
             aria-current={item.match(pathname) ? "page" : undefined}
-            className={strong ? NAV_LINK_STRONG : NAV_LINK}
+            className={`${strong ? NAV_LINK_STRONG : NAV_LINK}${item.glow ? " nav-glow" : ""}`}
           >
             {item.label}
           </Link>

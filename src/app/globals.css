@@ -369,6 +369,16 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* 상단 메뉴 강조(1:1 유튜브 컨설팅): 메뉴 둘레에 노란 빛이 번졌다 사라진다(시안 4 '메뉴 주변 빛 번짐', 2026-12-06 확정).
+   움직임 줄이기 설정에서는 아래 전역 규칙으로 멈춘다 */
+@keyframes navGlow {
+  0%, 100% { box-shadow: 0 0 0 rgb(250 204 21 / 0); }
+  50% { box-shadow: 0 0 14px 2px rgb(250 204 21 / 0.55), inset 0 0 8px rgb(250 204 21 / 0.25); }
+}
+.nav-glow {
+  animation: navGlow 1.8s ease-in-out infinite;
+}
+
 /* 스크롤바 숨김 (md: 같은 변형을 붙일 수 있게 유틸리티로) */
 @utility scrollbar-hide {
   scrollbar-width: none;
