@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { cx } from "@/components/ui/button";
 
-interface UsageData {
+export interface UsageData {
   used: number;
   limit: number;
   plan: string;
@@ -19,17 +19,23 @@ export const SEARCH_COMPLETE_EVENT = "bibl:search-complete";
 const BADGE_BOX =
   "tnum inline-flex h-8 items-center whitespace-nowrap rounded-control border px-2.5 text-micro transition-colors duration-150";
 
+/** 남은 횟수가 이 값 이하면 배지를 caution 색으로 */
+export const LOW_REMAINING = 5;
+
 /**
- * 네비 남은 횟수 배지(로그인 상태에서만 그린다). 누름 영역 44px, 누르면 요금제(무제한은 마이페이지).
- * 조회는 표시용 GET(/api/usage)만 하고 검색 차감과 무관하다.
+ * 영상 검색 남은 횟수(표시용 GET /api/usage, 검색 차감과 무관). enabled=false(로그아웃)면 읽지 않고 null.
  * 다시 읽는 때: /search 를 떠날 때, 검색 완료 이벤트. 메뉴를 누를 때마다 다시 읽지 않는다(인증·Redis 호출 절약).
  */
-export default function SearchUsageBadge() {
+export function useSearchUsage(enabled: boolean): UsageData | null {
   const [usage, setUsage] = useState<UsageData | null>(null);
   const pathname = usePathname();
   const prevPath = useRef(pathname);
 
   useEffect(() => {
+    if (!enabled) {
+      setUsage(null);
+      return;
+    }
     let alive = true;
     const load = () => {
       fetch("/api/usage")
@@ -43,20 +49,37 @@ export default function SearchUsageBadge() {
       alive = false;
       window.removeEventListener(SEARCH_COMPLETE_EVENT, load);
     };
-  }, []);
+  }, [enabled]);
 
   // /search 를 떠날 때 한 번 다시 읽는다
   useEffect(() => {
     const was = prevPath.current;
     prevPath.current = pathname;
-    if (was === "/search" && pathname !== "/search") {
+    if (enabled && was === "/search" && pathname !== "/search") {
       fetch("/api/usage")
         .then((r) => r.json())
         .then((d: UsageData) => setUsage(d))
         .catch(() => {});
     }
-  }, [pathname]);
+  }, [pathname, enabled]);
 
+  return usage;
+}
+
+/**
+ * 결제가 필요한 사람인지: 무제한이 아니고 검색 횟수를 다 쓴 사람(무료는 하루 2회라 '몇 회 이하' 기준이면 늘 보이게 된다).
+ * 네비 '요금제' 는 이 사람에게만 보인다(소유자 요청 2026-12-06: 그냥 들어온 사람에게는 숨김).
+ */
+export function needsUpgrade(usage: UsageData | null): boolean {
+  if (!usage || usage.unlimited || typeof usage.limit !== "number" || typeof usage.used !== "number") return false;
+  return usage.limit - usage.used <= 0;
+}
+
+/**
+ * 네비 남은 횟수 배지(로그인 상태에서만 그린다). 누름 영역 44px, 누르면 요금제(무제한은 마이페이지).
+ * 값은 SiteNav 가 useSearchUsage 로 읽어 넘긴다(네비 '요금제' 노출과 같은 값을 쓰려고).
+ */
+export default function SearchUsageBadge({ usage }: { usage: UsageData | null }) {
   const wrap = "group hidden h-11 shrink-0 items-center px-1 sm:inline-flex";
 
   // 자리 폭은 늘 가장 긴 라벨 폭으로 잡는다(조회 전후·라벨이 바뀌어도 네비 오른쪽이 밀리지 않게). 배지는 오른쪽 정렬
@@ -90,7 +113,7 @@ export default function SearchUsageBadge() {
 
   const remaining = Math.max(0, usage.limit - usage.used);
   const isOut = remaining === 0;
-  const isLow = remaining <= 5;
+  const isLow = remaining <= LOW_REMAINING;
   const label = isOut ? "한도 초과 · 업그레이드" : remaining === 1 ? "검색 1회 남음" : `${remaining}회 남음`;
 
   return (

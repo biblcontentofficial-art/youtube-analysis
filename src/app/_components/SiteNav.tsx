@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/ui/logo";
 import NavUser, { useSessionUser } from "./NavUser";
-import SearchUsageBadge from "./SearchUsageBadge";
+import SearchUsageBadge, { needsUpgrade, useSearchUsage } from "./SearchUsageBadge";
 import NavMenuSheet, { type NavSheetFooter, type NavSheetGroup } from "./NavMenuSheet";
 import NavHeightObserver from "./NavHeightObserver";
 import { withoutHiddenServices } from "@/lib/hiddenServices";
@@ -15,7 +15,7 @@ import { withoutHiddenServices } from "@/lib/hiddenServices";
  * 모두 이 클라이언트 잎에서만 한다(루트 레이아웃 auth()·cookies() 금지).
  *
  * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 커뮤니티 & 무료자료 │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅
- * - 요금제는 오른쪽 끝(사용량 배지·프로필 앞)에 따로 둔다(소유자 요청 2026-12-02)
+ * - 요금제는 오른쪽 끝(사용량 배지·프로필 앞)에 따로 둔다(2026-12-02). 무료로 쓰다 검색 횟수를 다 쓴 사람(한도 초과)에게만 보인다(2026-12-06)
  *   모두 흰 600(현재 위치는 accent). 오른쪽은 홈형 로그인·시작하기, 앱형 남은 횟수 배지 · 아바타
  * - 1280 미만: 56px 한 줄(로고 · 시작하기 또는 아바타 · 메뉴 버튼) + 전체 높이 메뉴 시트
  */
@@ -96,6 +96,9 @@ export default function SiteNav() {
   const kind: "home" | "app" = isAppRoute(pathname) ? "app" : "home";
   const authPage = isAuthRoute(pathname);
   const { user, loaded } = useSessionUser();
+  const usage = useSearchUsage(!!user);
+  // '요금제' 는 무료로 쓰다 검색 횟수를 다 쓴 사람에게만 보인다(소유자 요청 2026-12-06)
+  const showPricing = !!user && needsUpgrade(usage);
 
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -111,7 +114,7 @@ export default function SiteNav() {
   }, [pathname]);
 
   const groups: NavSheetGroup[] = [
-    { title: "직접 하기", items: DIY },
+    { title: "직접 하기", items: showPricing ? DIY : DIY.filter((i) => i.href !== "/pricing") },
     { title: "비블과 함께", items: WITH_BIBL },
   ];
 
@@ -149,15 +152,19 @@ export default function SiteNav() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            {/* 요금제는 메뉴 맨 오른쪽(소유자 요청 2026-12-02) */}
-            <Link
-              href={PRICING.href}
-              aria-current={PRICING.match(pathname) ? "page" : undefined}
-              className={`${NAV_LINK_STRONG} hidden nav:inline-flex`}
-            >
-              {PRICING.label}
-            </Link>
-            {user && <SearchUsageBadge />}
+            {/* 요금제: 메뉴 맨 오른쪽(2026-12-02), 검색 횟수를 다 쓴 사람에게만(2026-12-06). 1280 미만은 전체 메뉴 시트에 */}
+            {showPricing && (
+              <span className="hidden nav:inline-flex">
+                <Link
+                  href={PRICING.href}
+                  aria-current={PRICING.match(pathname) ? "page" : undefined}
+                  className={NAV_LINK_STRONG}
+                >
+                  {PRICING.label}
+                </Link>
+              </span>
+            )}
+            {user && <SearchUsageBadge usage={usage} />}
             <NavUser user={user} loaded={loaded} hideAuthLinks={authPage} />
             <button
               ref={menuButtonRef}
