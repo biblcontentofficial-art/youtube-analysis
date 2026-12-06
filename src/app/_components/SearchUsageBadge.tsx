@@ -69,6 +69,7 @@ export function useSearchUsage(enabled: boolean): UsageData | null {
 /**
  * 결제가 필요한 사람인지: 무제한이 아니고 검색 횟수를 다 쓴 사람(무료는 하루 2회라 '몇 회 이하' 기준이면 늘 보이게 된다).
  * 네비 '요금제' 는 이 사람에게만 보인다(소유자 요청 2026-12-06: 그냥 들어온 사람에게는 숨김).
+ * 기준을 바꾸려면 이 함수만 고치면 된다(상단 메뉴·전체 메뉴 시트가 함께 따른다).
  */
 export function needsUpgrade(usage: UsageData | null): boolean {
   if (!usage || usage.unlimited || typeof usage.limit !== "number" || typeof usage.used !== "number") return false;
