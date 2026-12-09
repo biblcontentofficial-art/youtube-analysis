@@ -12,6 +12,10 @@ export type NavSheetFooter = "home-guest" | "home-member" | "none";
 const ROW =
   "flex h-14 items-center justify-between text-lead font-semibold text-fg transition-colors duration-150 hover:text-fg-2";
 
+/** 강조 행(1:1 유튜브 컨설팅): 노란 테두리 카드 + 빛 번짐(.nav-glow) */
+const ROW_GLOW =
+  "my-2 flex min-h-14 items-center justify-between gap-3 rounded-control border border-owner-yellow/70 px-4 py-3 text-lead font-bold text-fg nav-glow";
+
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
@@ -104,7 +108,7 @@ export default function NavMenuSheet({
       role="dialog"
       aria-modal="true"
       aria-label="전체 메뉴"
-      className="fixed inset-x-0 bottom-0 top-14 overflow-y-auto overscroll-contain border-t border-line bg-canvas nav:hidden"
+      className="fixed inset-x-0 bottom-0 top-[var(--nav-h,56px)] overflow-y-auto overscroll-contain border-t border-line bg-canvas nav:hidden"
     >
       <nav aria-label="메뉴 목록" className="mx-auto max-w-wide px-6 pb-28 pt-2 lg:px-8">
         {groups.map((group, gi) => (
@@ -120,10 +124,17 @@ export default function NavMenuSheet({
                     prefetch={item.prefetch}
                     aria-current={item.match(pathname) ? "page" : undefined}
                     onClick={() => onClose(false)}
-                    className={ROW}
+                    className={item.glow ? ROW_GLOW : ROW}
                   >
-                    {item.label}
-                    <span aria-hidden="true" className="text-fg-4">→</span>
+                    {item.sub ? (
+                      <span className="flex flex-col">
+                        <span>{item.label}</span>
+                        <span className="mt-0.5 text-body-sm font-medium text-owner-yellow">{item.sub}</span>
+                      </span>
+                    ) : (
+                      item.label
+                    )}
+                    <span aria-hidden="true" className={item.glow ? "text-owner-yellow" : "text-fg-4"}>→</span>
                   </Link>
                 </li>
               ))}

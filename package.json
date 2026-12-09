@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/purge-build-cache.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "check:theme": "node scripts/ux/check-theme.mjs --all"

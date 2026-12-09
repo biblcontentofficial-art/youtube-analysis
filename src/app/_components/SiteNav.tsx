@@ -14,10 +14,10 @@ import { withoutHiddenServices } from "@/lib/hiddenServices";
  * 전역 네비(DESIGN 6.2, 레이아웃 F). 루트 레이아웃의 정적 렌더를 지키려고 경로 분기·현재 위치·로그인 표시는
  * 모두 이 클라이언트 잎에서만 한다(루트 레이아웃 auth()·cookies() 금지).
  *
- * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 커뮤니티 & 무료자료 │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅
+ * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 커뮤니티 & 무료자료 · 스터디(2026-12-09) │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅
  * - 요금제는 오른쪽 끝(사용량 배지·프로필 앞)에 따로 둔다(2026-12-02). 무료로 쓰다 검색 횟수를 다 쓴 사람(한도 초과)에게만 보인다(2026-12-06)
  *   모두 흰 600(현재 위치는 accent). 오른쪽은 홈형 로그인·시작하기, 앱형 남은 횟수 배지 · 아바타
- * - 1280 미만: 56px 한 줄(로고 · 시작하기 또는 아바타 · 메뉴 버튼) + 전체 높이 메뉴 시트
+ * - 1280 미만: 56px 한 줄(로고 · 시작하기 또는 아바타 · 메뉴 버튼) + 늘 보이는 메뉴 줄(MobileQuickNav, 2026-12-09) + 전체 높이 메뉴 시트
  */
 
 export type NavItem = {
@@ -29,6 +29,8 @@ export type NavItem = {
   match: (pathname: string) => boolean;
   /** 노란 그림자가 깜빡이는 강조(globals.css .nav-glow) */
   glow?: true;
+  /** 메뉴 시트에서 이름 아래 작은 글씨 */
+  sub?: string;
 };
 
 /** base 그 자체이거나 그 아래 경로 */
@@ -58,6 +60,8 @@ const WITH_BIBL: NavItem[] = withoutHiddenServices([
 const DIY: NavItem[] = [
   { href: "/trend-search", label: "유튜브 트렌드 서치", match: (p) => APP_TOOL_ROUTES.some((b) => under(p, b)) },
   { href: "/community", label: "커뮤니티 & 무료자료", match: (p) => under(p, "/community") },
+  // 비블 스터디(소유자 요청 2026-12-09): 썸네일 스터디(로그인 회원) · 원고 스터디(유료 회원) 탭 2개
+  { href: "/study", label: "스터디", match: (p) => under(p, "/study") },
   { href: "/pricing", label: "요금제", match: (p) => p === "/pricing" },
 ];
 
@@ -69,6 +73,52 @@ const NAV_LINK_STRONG =
   "inline-flex h-9 items-center whitespace-nowrap rounded-control px-3 text-body-sm font-semibold text-fg transition-colors duration-150 hover:text-fg-2 aria-[current=page]:text-accent";
 
 const PRICING = DIY.find((i) => i.href === "/pricing")!;
+
+/** 스터디 두 탭(시트·모바일 메뉴 줄에서는 따로 보인다. 데스크톱은 '스터디' 하나 → /study 안에서 탭) */
+const STUDY_THUMB: NavItem = { href: "/study", label: "썸네일 스터디", match: (p) => under(p, "/study") && !under(p, "/study/script") };
+const STUDY_SCRIPT: NavItem = { href: "/study/script", label: "원고 스터디", match: (p) => under(p, "/study/script") };
+const CONSULT = WITH_BIBL.find((i) => i.href === "/teambibl")!;
+
+/**
+ * 1280 미만 상단 바 아래 늘 보이는 메뉴 다섯 칸(소유자 요청 2026-12-09: 휴대폰에서 다섯 메뉴가 다 보여야 하고,
+ * 1:1 유튜브 컨설팅은 특히 잘 보여야 한다). 360px 폭에서도 다섯 칸이 한 줄에 다 들어가게 두 줄 짧은 이름을 쓴다.
+ */
+const MOBILE_QUICK: { item: NavItem; lines: [string, string?] }[] = [
+  { item: DIY[0], lines: ["유튜브", "서치"] },
+  { item: DIY[1], lines: ["커뮤니티"] },
+  { item: CONSULT, lines: ["1:1 유튜브", "컨설팅"] },
+  { item: STUDY_THUMB, lines: ["썸네일", "스터디"] },
+  { item: STUDY_SCRIPT, lines: ["원고", "스터디"] },
+];
+
+const QUICK_CELL =
+  "flex h-11 flex-col items-center justify-center rounded-control px-0.5 text-center text-[13px] font-semibold leading-tight text-fg-2 transition-colors duration-150 hover:text-fg aria-[current=page]:bg-surface-2 aria-[current=page]:text-fg";
+/** 컨설팅 칸: 노란 테두리 + 빛 번짐(.nav-glow) */
+const QUICK_CELL_GLOW =
+  "flex h-11 flex-col items-center justify-center rounded-control border border-owner-yellow/70 px-0.5 text-center text-[13px] font-bold leading-tight text-fg nav-glow";
+
+function MobileQuickNav({ pathname }: { pathname: string }) {
+  return (
+    <nav aria-label="빠른 메뉴" className="border-t border-line-soft nav:hidden">
+      <ul className="mx-auto grid max-w-wide grid-cols-5 gap-1 px-2 py-1">
+        {MOBILE_QUICK.map(({ item, lines }) => (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              prefetch={item.prefetch}
+              aria-current={item.match(pathname) ? "page" : undefined}
+              aria-label={item.label}
+              className={item.glow ? QUICK_CELL_GLOW : QUICK_CELL}
+            >
+              <span className="whitespace-nowrap">{lines[0]}</span>
+              {lines[1] && <span className="whitespace-nowrap">{lines[1]}</span>}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 const SHEET_ID = "site-menu-sheet";
 
@@ -113,9 +163,16 @@ export default function SiteNav() {
     setOpen(false);
   }, [pathname]);
 
+  // 시트(1280 미만): 컨설팅을 맨 위에 강조, 스터디는 두 탭을 따로(소유자 요청 2026-12-09)
   const groups: NavSheetGroup[] = [
-    { title: "직접 하기", items: showPricing ? DIY : DIY.filter((i) => i.href !== "/pricing") },
-    { title: "비블과 함께", items: WITH_BIBL },
+    {
+      title: "비블과 함께",
+      items: WITH_BIBL.map((i) => (i === CONSULT ? { ...i, label: "1:1 유튜브 컨설팅", sub: "팀비블 5기 사전신청" } : i)),
+    },
+    {
+      title: "직접 하기",
+      items: [DIY[0], DIY[1], STUDY_THUMB, STUDY_SCRIPT, ...(showPricing ? [PRICING] : [])],
+    },
   ];
 
   const sheetFooter: NavSheetFooter =
@@ -187,6 +244,8 @@ export default function SiteNav() {
             </button>
           </div>
         </div>
+
+        <MobileQuickNav pathname={pathname} />
 
         <NavMenuSheet
           id={SHEET_ID}
