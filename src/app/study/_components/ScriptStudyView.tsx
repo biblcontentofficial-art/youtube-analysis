@@ -6,7 +6,7 @@
  */
 import { SectionHeader } from "@/components/ui/section-header";
 import { cx } from "@/components/ui/button";
-import type { ScriptBeat, ScriptPart, ScriptStudy } from "@/lib/studyScript";
+import type { ScriptBeat, ScriptMove, ScriptPart, ScriptStudy } from "@/lib/studyScript";
 import EpisodeList, { type EpisodeListItem } from "./EpisodeList";
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -47,6 +47,80 @@ function groupBeats(beats: ScriptBeat[], duration: string): BeatGroup[] {
   return groups;
 }
 
+const moveFn = (m: ScriptMove) => (typeof m === "string" ? null : m.fn);
+const moveText = (m: ScriptMove) => (typeof m === "string" ? m : m.text);
+
+/** 이어진 같은 역할은 하나로: 사례 → 사례 → 근거 = 사례 → 근거 */
+function fnChain(moves: ScriptMove[]): string[] {
+  const out: string[] = [];
+  for (const m of moves) {
+    const f = moveFn(m);
+    if (f && out[out.length - 1] !== f) out.push(f);
+  }
+  return out;
+}
+
+/** 역할 순서 칩: 공감 → 근거 → … */
+function FlowChain({ items, className }: { items: string[]; className?: string }) {
+  if (!items.length) return null;
+  return (
+    <ol className={cx("flex flex-wrap items-center gap-x-1 gap-y-1.5", className)}>
+      {items.map((f, k) => (
+        <li key={k} className="flex items-center gap-1">
+          {k > 0 ? (
+            <span aria-hidden="true" className="text-micro text-fg-3">
+              →
+            </span>
+          ) : null}
+          <span className="inline-flex items-center rounded-md border border-line-strong px-1.5 py-0.5 text-micro font-semibold text-fg-1">{f}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** 전개 방식 태그(흰 글자 테두리) */
+function DevTags({ items, className }: { items?: string[]; className?: string }) {
+  if (!items?.length) return null;
+  return (
+    <p className={cx("flex flex-wrap items-center gap-1.5", className)}>
+      <span className="text-micro text-fg-3">전개 방식</span>
+      {items.map((d) => (
+        <span key={d} className="inline-flex items-center rounded-full border border-fg-3 px-2 py-0.5 text-micro font-semibold text-fg">
+          {d}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+interface SectionGroup {
+  name: string | null;
+  items: { b: ScriptBeat; i: number }[];
+  sec: number;
+  start: string;
+  end: string;
+}
+
+/** 묶음 안에서 이어진 같은 section 끼리 다시 묶는다 */
+function groupSections(g: BeatGroup): SectionGroup[] {
+  const out: SectionGroup[] = [];
+  g.items.forEach((it) => {
+    const name = it.b.section ?? null;
+    const last = out[out.length - 1];
+    if (last && last.name === name) {
+      last.items.push(it);
+      last.sec += it.b.sec;
+    } else {
+      out.push({ name, items: [it], sec: it.b.sec, start: it.b.start, end: g.end });
+    }
+  });
+  out.forEach((x, k) => {
+    if (out[k + 1]) x.end = out[k + 1].start;
+  });
+  return out;
+}
+
 const TAG = "inline-flex shrink-0 items-center rounded-md border border-line-strong px-1.5 py-0.5 text-micro text-fg-2";
 
 export default function ScriptStudyView({
@@ -63,6 +137,8 @@ export default function ScriptStudyView({
   const groups = groupBeats(beats, v.duration);
   const hasParts = groups.every((g) => g.part !== null);
   const summaryOf = (part: ScriptPart | null) => study.parts?.find((x) => x.name === part)?.summary;
+  const flowOf = (part: ScriptPart | null) => study.parts?.find((x) => x.name === part)?.flow ?? [];
+  const sectionOf = (name: string | null) => (name ? study.sections?.find((x) => x.name === name) : undefined);
   return (
     <main id="main" className="mx-auto max-w-wide px-6 pb-24 lg:px-8">
       <section aria-labelledby="script-video" className="grid gap-8 py-8 md:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-10">
@@ -87,7 +163,36 @@ export default function ScriptStudyView({
         </div>
       </section>
 
-      <section aria-labelledby="script-flow" className="pt-8 md:pt-12">
+      {study.structure?.length ? (
+        <section aria-labelledby="script-structure" className="pt-8 md:pt-12">
+          <SectionHeader caption="어떻게 짠 글인가" label="STRUCTURE" />
+          <h2 id="script-structure" className="text-h3 text-fg md:text-h2">
+            이 원고의 구조
+          </h2>
+          <dl className="mt-8 divide-y divide-line border-y border-line">
+            {study.structure.map((row) => (
+              <div key={row.label} className="grid gap-3 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8">
+                <dt>
+                  <span className="block text-caption text-fg-3">{row.label}</span>
+                  <span className="mt-1 block text-h4 text-fg">{row.value}</span>
+                </dt>
+                <dd>
+                  <ul className="grid gap-1.5 text-body-sm text-fg-2">
+                    {row.points.map((pt, k) => (
+                      <li key={k} className="flex gap-2.5">
+                        <span aria-hidden="true" className="mt-[0.55em] size-1 shrink-0 rounded-full bg-fg-3" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="script-flow" className="pt-16 md:pt-24">
         <SectionHeader caption="이번 원고의 흐름" label="FLOW" />
         <h2 id="script-flow" className="text-h3 text-fg md:text-h2">
           {study.name}
@@ -106,6 +211,7 @@ export default function ScriptStudyView({
                   {g.start}~{g.end} · 전체의 {pct(g.sec, total)}% · 구간 {g.items.length}개
                 </p>
                 {summaryOf(g.part) ? <p className="mt-3 text-body-sm text-fg-2">{summaryOf(g.part)}</p> : null}
+                <FlowChain items={flowOf(g.part)} className="mt-3" />
               </li>
             ))}
           </ol>
@@ -153,30 +259,75 @@ export default function ScriptStudyView({
                   </span>
                 </h3>
               ) : null}
-              <ol className="overflow-hidden rounded-panel border border-line bg-surface">
-                {g.items.map(({ b, i }) => (
-                  <li
-                    key={b.start}
-                    className="grid gap-4 border-b border-line-soft px-5 py-5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8 md:px-6 md:py-6"
-                  >
-                    <div>
-                      <p className="tnum text-caption text-fg-3">
-                        <span className="font-bold text-fg">{two(i + 1)}</span> · {b.start}부터 {mmss(b.sec)} · 전체의 {pct(b.sec, total)}%
-                      </p>
-                      <h4 className="mt-1.5 text-h4 text-fg">{b.name}</h4>
-                      <p className="mt-1 text-body-sm font-semibold text-fg-1">{b.role}</p>
+              <div className="grid gap-5">
+                {groupSections(g).map((sg, si) => {
+                  const meta = sectionOf(sg.name);
+                  const first = sg.items[0].i + 1;
+                  const last = sg.items[sg.items.length - 1].i + 1;
+                  return (
+                    <div key={sg.name ?? si}>
+                      {meta ? (
+                        <div className="mb-3 rounded-card border border-line-strong bg-surface-2 px-5 py-4 md:px-6">
+                          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <span className="text-ui font-bold text-fg">
+                              {meta.name} · {meta.title}
+                            </span>
+                            <span className="tnum text-caption text-fg-3">
+                              구간 {first === last ? two(first) : `${two(first)}~${two(last)}`} · {sg.start}~{sg.end} · 전체의 {pct(sg.sec, total)}%
+                            </span>
+                          </p>
+                          <p className="mt-1.5 text-body-sm text-fg-2">{meta.summary}</p>
+                          {meta.flow?.length ? <FlowChain items={meta.flow} className="mt-3" /> : null}
+                          <DevTags items={meta.dev} className="mt-2.5" />
+                        </div>
+                      ) : null}
+                      <ol className="overflow-hidden rounded-panel border border-line bg-surface">
+                        {sg.items.map(({ b, i }) => {
+                          const chain = fnChain(b.moves);
+                          return (
+                            <li
+                              key={b.start}
+                              className="grid gap-4 border-b border-line-soft px-5 py-5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8 md:px-6 md:py-6"
+                            >
+                              <div>
+                                <p className="tnum text-caption text-fg-3">
+                                  <span className="font-bold text-fg">{two(i + 1)}</span> · {b.start}부터 {mmss(b.sec)} · 전체의 {pct(b.sec, total)}%
+                                </p>
+                                <h4 className="mt-1.5 text-h4 text-fg">{b.name}</h4>
+                                <p className="mt-1 text-body-sm font-semibold text-fg-1">{b.role}</p>
+                                <DevTags items={b.dev} className="mt-3" />
+                                {chain.length ? (
+                                  <div className="mt-3">
+                                    <p className="text-micro text-fg-3">문장 역할 순서</p>
+                                    <FlowChain items={chain} className="mt-1.5" />
+                                  </div>
+                                ) : null}
+                              </div>
+                              <ul className="grid gap-2 self-center text-body-sm text-fg-2">
+                                {b.moves.map((m, k) => {
+                                  const fn = moveFn(m);
+                                  return (
+                                    <li key={k} className="flex gap-3">
+                                      {fn ? (
+                                        <span className="mt-px inline-flex h-fit w-[5.5rem] shrink-0 justify-center rounded-md bg-surface-3 px-1.5 py-0.5 text-micro font-semibold text-fg">
+                                          {fn}
+                                        </span>
+                                      ) : (
+                                        <span aria-hidden="true" className="mt-[0.55em] size-1 shrink-0 rounded-full bg-fg-3" />
+                                      )}
+                                      <span>{moveText(m)}</span>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </li>
+                          );
+                        })}
+                      </ol>
                     </div>
-                    <ul className="grid gap-1.5 self-center text-body-sm text-fg-2">
-                      {b.moves.map((m, k) => (
-                        <li key={k} className="flex gap-2.5">
-                          <span aria-hidden="true" className="mt-[0.55em] size-1 shrink-0 rounded-full bg-fg-3" />
-                          <span>{m}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ol>
+                  );
+                })}
+              </div>
             </div>
           ))}
         </div>
