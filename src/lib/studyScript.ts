@@ -53,9 +53,10 @@ export interface ScriptStudy {
   beats: ScriptBeat[];
   /** beats 길이 합(초) */
   total: number;
-  loop: { title: string; desc: string; steps: { label: string; desc: string }[] };
+  /** 화면에서 뺌(2026-12-09). 옛 자료 호환용 */
+  loop?: { title: string; desc: string; steps: { label: string; desc: string }[] };
   /** points(개조식, 2026-12-09부터) 또는 옛 desc(문장) */
-  devices: { name: string; points?: string[]; desc?: string }[];
+  devices?: { name: string; points?: string[]; desc?: string }[];
   frame: {
     title: string;
     desc: string;

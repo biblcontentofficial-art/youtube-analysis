@@ -1,6 +1,7 @@
 /**
  * 원고 스터디 한 회차(유료 회원 전용). 내용 요약이 아니라 흐름을 본다:
- * 영상 구성(인트로·본론·아웃트로) → 구간 길이 띠 → 구성별 구간 흐름 → 본론 한 장의 순서 → 끝까지 보게 하는 장치 → 내 대본에 옮기는 틀.
+ * 글의 구조 → 영상 구성(인트로·본론·아웃트로) → 구간 길이 띠 → 구성별 구간 흐름 → 내 대본에 옮기는 틀.
+ * '본론 한 장의 반복 순서(loop)'·'끝까지 보게 하는 장치(devices)' 칸은 2026-12-09 소유자 요청으로 뺐다(자료에 있어도 그리지 않음).
  * 2026-12-09 소유자 요청: 개조식 · 인트로/본론/아웃트로로 나눠 각 구간이 어디에 속하는지 보이게.
  * 서버 컴포넌트로만 그린다(자료가 브라우저 묶음에 들어가지 않게, src/lib/studyScript.ts).
  */
@@ -331,51 +332,6 @@ export default function ScriptStudyView({
             </div>
           ))}
         </div>
-      </section>
-
-      <section aria-labelledby="script-loop" className="pt-16 md:pt-24">
-        <SectionHeader caption="되풀이되는 단위" label="LOOP" />
-        <h2 id="script-loop" className="text-h3 text-fg md:text-h2">
-          {study.loop.title}
-        </h2>
-        <p className="mt-4 max-w-reading text-body text-fg-2">{study.loop.desc}</p>
-        <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {study.loop.steps.map((s, i) => (
-            <li key={s.label} className="rounded-card border border-line bg-surface p-5">
-              <p className="tnum text-h4 text-fg-3">{two(i + 1)}</p>
-              <h3 className="mt-3 text-ui font-bold text-fg">{s.label}</h3>
-              <p className="mt-1.5 text-body-sm text-fg-2">{s.desc}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section aria-labelledby="script-devices" className="pt-16 md:pt-24">
-        <SectionHeader caption="흐름을 끌고 가는 것" label="DEVICES" />
-        <h2 id="script-devices" className="text-h3 text-fg md:text-h2">
-          끝까지 보게 하는 장치
-        </h2>
-        <dl className="mt-8 divide-y divide-line border-y border-line">
-          {study.devices.map((d) => (
-            <div key={d.name} className="grid gap-2 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8">
-              <dt className="text-ui font-bold text-fg">{d.name}</dt>
-              <dd className="text-body-sm text-fg-2">
-                {d.points?.length ? (
-                  <ul className="grid gap-1">
-                    {d.points.map((pt, k) => (
-                      <li key={k} className="flex gap-2.5">
-                        <span aria-hidden="true" className="mt-[0.55em] size-1 shrink-0 rounded-full bg-fg-3" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  d.desc
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
       </section>
 
       <section aria-labelledby="script-frame" className="pt-16 md:pt-24">
