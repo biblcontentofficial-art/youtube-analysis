@@ -1,0 +1,41 @@
+/**
+ * 비블 스터디 열람 권한 (소유자 요청 2026-12-09).
+ * - 썸네일 스터디: 로그인한 회원 누구나
+ * - 원고 스터디: 유료 요금제 회원 · 팀비블 수강생 · 운영진
+ * 팀비블 수강생을 빼려면 getStudyAccess 의 isTeambiblMember 줄만 지운다.
+ */
+import "server-only";
+import { currentUser, type AuthUser } from "@/lib/auth";
+import { canModerateCommunity } from "@/lib/community";
+import { getSupabase } from "@/lib/supabase";
+
+/** 돈을 내는 요금제(stripe.ts PlanKey 에서 free·admin 을 뺀 것) */
+const PAID_PLANS = ["starter", "pro", "business", "team"];
+
+export interface StudyAccess {
+  user: AuthUser | null;
+  canScript: boolean;
+}
+
+/** 팀비블 수강생 여부만 읽는다(getViewerMembership 은 점수를 다시 계산해 저장하므로 쓰지 않는다) */
+async function isTeambiblMember(userId: string): Promise<boolean> {
+  const db = getSupabase();
+  if (!db) return false;
+  try {
+    const { data } = await db
+      .from("community_member_grades")
+      .select("is_teambibl")
+      .eq("user_id", userId)
+      .maybeSingle();
+    return !!data?.is_teambibl;
+  } catch {
+    return false;
+  }
+}
+
+export async function getStudyAccess(): Promise<StudyAccess> {
+  const user = await currentUser();
+  if (!user) return { user: null, canScript: false };
+  if (PAID_PLANS.includes(user.plan) || canModerateCommunity(user)) return { user, canScript: true };
+  return { user, canScript: await isTeambiblMember(user.id) };
+}

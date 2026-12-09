@@ -42,3 +42,6 @@ next-env.d.ts
 
 # clerk configuration (can include secrets)
 /.clerk/
+
+# 원고 스터디 유료 자료: 공개 저장소에 넣지 않는다(Supabase Storage study-private 에서 읽음)
+src/content/study/scripts.json

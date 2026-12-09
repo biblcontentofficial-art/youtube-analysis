@@ -1,0 +1,74 @@
+[
+ {
+  "topic": "골프",
+  "slug": "golf"
+ },
+ {
+  "topic": "수영",
+  "slug": "swim"
+ },
+ {
+  "topic": "입시영어",
+  "slug": "exam-english"
+ },
+ {
+  "topic": "입시수학",
+  "slug": "exam-math"
+ },
+ {
+  "topic": "성인영어",
+  "slug": "adult-english"
+ },
+ {
+  "topic": "가치투자",
+  "slug": "value-investing"
+ },
+ {
+  "topic": "직장인 부동산",
+  "slug": "office-realestate"
+ },
+ {
+  "topic": "약사 혈당",
+  "slug": "pharmacist-glucose"
+ },
+ {
+  "topic": "자기계발",
+  "slug": "self-growth"
+ },
+ {
+  "topic": "끌어당김",
+  "slug": "manifestation"
+ },
+ {
+  "topic": "AI 개발",
+  "slug": "ai-dev"
+ },
+ {
+  "topic": "커리어",
+  "slug": "career"
+ },
+ {
+  "topic": "노래 발성",
+  "slug": "vocal"
+ },
+ {
+  "topic": "타로",
+  "slug": "tarot"
+ },
+ {
+  "topic": "자녀 부모 관계",
+  "slug": "parent-child"
+ },
+ {
+  "topic": "마케팅",
+  "slug": "marketing"
+ },
+ {
+  "topic": "한국어 강사",
+  "slug": "korean-teacher"
+ },
+ {
+  "topic": "한의사",
+  "slug": "korean-medicine"
+ }
+]

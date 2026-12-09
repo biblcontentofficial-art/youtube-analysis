@@ -130,6 +130,8 @@
 ƒ /studio/classroom
 ƒ /studio/classroom/[courseId]
 ○ /studio/consulting
+ƒ /study
+ƒ /study/script
 ○ /teambibl
 ○ /terms
 ƒ /threads
