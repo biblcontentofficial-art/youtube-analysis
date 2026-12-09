@@ -7,13 +7,20 @@
  * 로컬 src/content/study/scripts.json 은 .gitignore 이고, 바꾼 뒤 `node scripts/study/upload-scripts.mjs` 로 올린다.
  */
 import "server-only";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { unstable_cache } from "next/cache";
 import { getSupabase } from "@/lib/supabase";
 
 export const STUDY_BUCKET = "study-private";
 const SCRIPTS_PATH = "scripts.json";
 
+/** 영상 큰 구성 */
+export type ScriptPart = "인트로" | "본론" | "아웃트로";
+
 export interface ScriptBeat {
+  /** 인트로·본론·아웃트로 중 어디에 속하는지(2026-12-09부터) */
+  part?: ScriptPart;
   /** 시작 시각 '1:02' */
   start: string;
   /** 길이(초) */
@@ -30,11 +37,14 @@ export interface ScriptStudy {
   lead: string;
   video: { id: string; title: string; channel: string; duration: string; views: string; length?: string };
   note?: string;
+  /** 큰 구성별 한 줄 요약(2026-12-09부터) */
+  parts?: { name: ScriptPart; summary: string }[];
   beats: ScriptBeat[];
   /** beats 길이 합(초) */
   total: number;
   loop: { title: string; desc: string; steps: { label: string; desc: string }[] };
-  devices: { name: string; desc: string }[];
+  /** points(개조식, 2026-12-09부터) 또는 옛 desc(문장) */
+  devices: { name: string; points?: string[]; desc?: string }[];
   frame: {
     title: string;
     desc: string;
@@ -59,6 +69,15 @@ const cachedScriptStudies = unstable_cache(loadScriptStudies, ["study-scripts-v1
 
 /** 최신 회차가 맨 앞. 읽지 못하면 빈 목록(페이지는 PaidGate 를 그린다) */
 export async function getScriptStudies(): Promise<ScriptStudy[]> {
+  // 개발 서버: 버킷에 올리기 전에 로컬 파일로 미리 본다(sync_bibllab.py 가 만든 파일, git 에는 없음)
+  if (process.env.NODE_ENV === "development") {
+    try {
+      const local = await readFile(path.join(process.cwd(), "src/content/study/scripts.json"), "utf8");
+      return JSON.parse(local) as ScriptStudy[];
+    } catch {
+      // 로컬 파일이 없으면 버킷에서 읽는다
+    }
+  }
   try {
     return await cachedScriptStudies();
   } catch (e) {

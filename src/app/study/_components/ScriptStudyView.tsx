@@ -1,16 +1,51 @@
 /**
  * 원고 스터디 한 회차(유료 회원 전용). 내용 요약이 아니라 흐름을 본다:
- * 흐름 한눈에(구간 길이 띠) → 구간별 흐름 → 본론 한 장의 순서 → 끝까지 보게 하는 장치 → 내 대본에 옮기는 틀.
+ * 영상 구성(인트로·본론·아웃트로) → 구간 길이 띠 → 구성별 구간 흐름 → 본론 한 장의 순서 → 끝까지 보게 하는 장치 → 내 대본에 옮기는 틀.
+ * 2026-12-09 소유자 요청: 개조식 · 인트로/본론/아웃트로로 나눠 각 구간이 어디에 속하는지 보이게.
  * 서버 컴포넌트로만 그린다(자료가 브라우저 묶음에 들어가지 않게, src/lib/studyScript.ts).
  */
 import { SectionHeader } from "@/components/ui/section-header";
 import { cx } from "@/components/ui/button";
-import type { ScriptStudy } from "@/lib/studyScript";
+import type { ScriptBeat, ScriptPart, ScriptStudy } from "@/lib/studyScript";
 import EpisodeList, { type EpisodeListItem } from "./EpisodeList";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const pct = (sec: number, total: number) => Math.round((sec / total) * 100);
 const mmss = (sec: number) => `${Math.floor(sec / 60)}분 ${two(sec % 60)}초`;
+
+/** 큰 구성별 띠 색(모노크롬: 인트로 흰 · 본론 회색 두 단 · 아웃트로 실버) */
+const PART_TONE: Record<ScriptPart, string> = {
+  인트로: "bg-fg text-canvas",
+  본론: "",
+  아웃트로: "bg-silver text-canvas",
+};
+
+interface BeatGroup {
+  part: ScriptPart | null;
+  items: { b: ScriptBeat; i: number }[];
+  sec: number;
+  start: string;
+  end: string;
+}
+
+/** 이어진 같은 part 끼리 묶는다. part 가 없는 옛 자료는 묶음 하나(머리글 없음) */
+function groupBeats(beats: ScriptBeat[], duration: string): BeatGroup[] {
+  const groups: BeatGroup[] = [];
+  beats.forEach((b, i) => {
+    const part = b.part ?? null;
+    const last = groups[groups.length - 1];
+    if (last && last.part === part) {
+      last.items.push({ b, i });
+      last.sec += b.sec;
+    } else {
+      groups.push({ part, items: [{ b, i }], sec: b.sec, start: b.start, end: duration });
+    }
+  });
+  groups.forEach((g, k) => {
+    if (groups[k + 1]) g.end = groups[k + 1].start;
+  });
+  return groups;
+}
 
 const TAG = "inline-flex shrink-0 items-center rounded-md border border-line-strong px-1.5 py-0.5 text-micro text-fg-2";
 
@@ -25,6 +60,9 @@ export default function ScriptStudyView({
   list: EpisodeListItem[];
 }) {
   const { video: v, beats, total } = study;
+  const groups = groupBeats(beats, v.duration);
+  const hasParts = groups.every((g) => g.part !== null);
+  const summaryOf = (part: ScriptPart | null) => study.parts?.find((x) => x.name === part)?.summary;
   return (
     <main id="main" className="mx-auto max-w-wide px-6 pb-24 lg:px-8">
       <section aria-labelledby="script-video" className="grid gap-8 py-8 md:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-10">
@@ -56,8 +94,34 @@ export default function ScriptStudyView({
         </h2>
         <p className="mt-4 max-w-reading text-body text-fg-2 md:text-lead">{study.lead}</p>
 
-        {/* 구간 길이 띠: 폭이 곧 시간 비율. 색은 면 밝기 두 단을 번갈아 쓴다 */}
+        {hasParts ? (
+          <ol className="mt-8 grid gap-3 md:grid-cols-3">
+            {groups.map((g) => (
+              <li key={g.part} className="rounded-card border border-line bg-surface p-5">
+                <p className="flex items-center gap-2">
+                  <span aria-hidden="true" className={cx("size-2.5 rounded-full", g.part === "본론" ? "bg-surface-3 ring-1 ring-line-strong" : PART_TONE[g.part!])} />
+                  <span className="text-ui font-bold text-fg">{g.part}</span>
+                </p>
+                <p className="tnum mt-1.5 text-caption text-fg-3">
+                  {g.start}~{g.end} · 전체의 {pct(g.sec, total)}% · 구간 {g.items.length}개
+                </p>
+                {summaryOf(g.part) ? <p className="mt-3 text-body-sm text-fg-2">{summaryOf(g.part)}</p> : null}
+              </li>
+            ))}
+          </ol>
+        ) : null}
+
+        {/* 구간 길이 띠: 폭이 곧 시간 비율. 위 줄은 인트로·본론·아웃트로 범위 */}
         <div className="mt-8" role="img" aria-label={`구간 ${beats.length}개의 길이 비율. 아래 목록과 같은 순서입니다.`}>
+          {hasParts ? (
+            <div className="mb-1.5 hidden gap-px text-micro font-semibold text-fg-2 sm:flex">
+              {groups.map((g) => (
+                <div key={g.part} style={{ flexGrow: g.sec, flexBasis: 0 }} className="min-w-0 truncate border-l border-line-strong pl-1.5 first:border-l-0 first:pl-0">
+                  {g.part}
+                </div>
+              ))}
+            </div>
+          ) : null}
           <div className="flex h-11 overflow-hidden rounded-control border border-line">
             {beats.map((b, i) => (
               <div
@@ -65,7 +129,7 @@ export default function ScriptStudyView({
                 style={{ flexGrow: b.sec, flexBasis: 0 }}
                 className={cx(
                   "tnum flex min-w-0 items-center justify-center border-l border-canvas text-micro font-bold first:border-l-0",
-                  i % 2 === 0 ? "bg-surface-3 text-fg" : "bg-surface-2 text-fg-2",
+                  b.part && b.part !== "본론" ? PART_TONE[b.part] : i % 2 === 0 ? "bg-surface-3 text-fg" : "bg-surface-2 text-fg-2",
                 )}
               >
                 {i + 1}
@@ -78,32 +142,44 @@ export default function ScriptStudyView({
           </div>
         </div>
 
-        <ol className="mt-8 overflow-hidden rounded-panel border border-line bg-surface">
-          {beats.map((b, i) => (
-            <li
-              key={b.start}
-              className="grid gap-4 border-b border-line-soft px-5 py-5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8 md:px-6 md:py-6"
-            >
-              <div>
-                <p className="tnum text-caption text-fg-3">
-                  <span className="font-bold text-fg">{two(i + 1)}</span> · {b.start}부터 {mmss(b.sec)} · 전체의 {pct(b.sec, total)}%
-                </p>
-                <h3 className="mt-1.5 text-h4 text-fg">{b.name}</h3>
-                <p className="mt-1 text-body-sm font-semibold text-fg-1">{b.role}</p>
-              </div>
-              <ol className="grid gap-1.5 self-center text-body-sm text-fg-2">
-                {b.moves.map((m, k) => (
-                  <li key={k} className="flex gap-3">
-                    <span aria-hidden="true" className="tnum w-4 shrink-0 text-fg-3">
-                      {k + 1}
-                    </span>
-                    <span>{m}</span>
+        <div className="mt-8 grid gap-6">
+          {groups.map((g, gi) => (
+            <div key={g.part ?? gi}>
+              {g.part ? (
+                <h3 className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="text-h4 text-fg">{g.part}</span>
+                  <span className="tnum text-caption text-fg-3">
+                    {g.start}~{g.end} · 전체의 {pct(g.sec, total)}%
+                  </span>
+                </h3>
+              ) : null}
+              <ol className="overflow-hidden rounded-panel border border-line bg-surface">
+                {g.items.map(({ b, i }) => (
+                  <li
+                    key={b.start}
+                    className="grid gap-4 border-b border-line-soft px-5 py-5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8 md:px-6 md:py-6"
+                  >
+                    <div>
+                      <p className="tnum text-caption text-fg-3">
+                        <span className="font-bold text-fg">{two(i + 1)}</span> · {b.start}부터 {mmss(b.sec)} · 전체의 {pct(b.sec, total)}%
+                      </p>
+                      <h4 className="mt-1.5 text-h4 text-fg">{b.name}</h4>
+                      <p className="mt-1 text-body-sm font-semibold text-fg-1">{b.role}</p>
+                    </div>
+                    <ul className="grid gap-1.5 self-center text-body-sm text-fg-2">
+                      {b.moves.map((m, k) => (
+                        <li key={k} className="flex gap-2.5">
+                          <span aria-hidden="true" className="mt-[0.55em] size-1 shrink-0 rounded-full bg-fg-3" />
+                          <span>{m}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </li>
                 ))}
               </ol>
-            </li>
+            </div>
           ))}
-        </ol>
+        </div>
       </section>
 
       <section aria-labelledby="script-loop" className="pt-16 md:pt-24">
@@ -132,7 +208,20 @@ export default function ScriptStudyView({
           {study.devices.map((d) => (
             <div key={d.name} className="grid gap-2 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8">
               <dt className="text-ui font-bold text-fg">{d.name}</dt>
-              <dd className="text-body-sm text-fg-2">{d.desc}</dd>
+              <dd className="text-body-sm text-fg-2">
+                {d.points?.length ? (
+                  <ul className="grid gap-1">
+                    {d.points.map((pt, k) => (
+                      <li key={k} className="flex gap-2.5">
+                        <span aria-hidden="true" className="mt-[0.55em] size-1 shrink-0 rounded-full bg-fg-3" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  d.desc
+                )}
+              </dd>
             </div>
           ))}
         </dl>

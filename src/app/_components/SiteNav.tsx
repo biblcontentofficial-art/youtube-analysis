@@ -61,7 +61,7 @@ const DIY: NavItem[] = [
   { href: "/trend-search", label: "유튜브 트렌드 서치", match: (p) => APP_TOOL_ROUTES.some((b) => under(p, b)) },
   { href: "/community", label: "커뮤니티 & 무료자료", match: (p) => under(p, "/community") },
   // 비블 스터디(소유자 요청 2026-12-09): 썸네일 스터디(로그인 회원) · 원고 스터디(유료 회원) 탭 2개
-  { href: "/study", label: "스터디", match: (p) => under(p, "/study") },
+  { href: "/study", label: "콘텐츠 스터디", match: (p) => under(p, "/study") },
   { href: "/pricing", label: "요금제", match: (p) => p === "/pricing" },
 ];
 
