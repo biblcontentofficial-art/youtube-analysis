@@ -60,13 +60,15 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+  // 파비콘·홈 화면·검색 결과 아이콘 = 손글씨 bibl 로고(검정 바탕 흰 글씨, 2026-12-09 소유자 요청)
   icons: {
     icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/icon", type: "image/png", sizes: "32x32" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/icon-96.png", type: "image/png", sizes: "96x96" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
     ],
-    shortcut: "/favicon.svg",
-    apple: [{ url: "/apple-icon", sizes: "180x180" }],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
   },
   verification: {
     google: "g0Ol1fn2l_gp_Acox_LXFgYsEL4aL5CQJmzWkqL3t0c",
@@ -244,7 +246,7 @@ export default async function RootLayout({
       name: "비블랩 (bibl lab)",
       alternateName: ["비블", "bibl lab", "bibllab"],
       url: "https://bibllab.com",
-      logo: "https://bibllab.com/og-image-v2.png",
+      logo: "https://bibllab.com/logo-bibl.png",
       email: "bibl.content.official@gmail.com",
       telephone: "070-8027-2532",
       sameAs: [
@@ -271,7 +273,7 @@ export default async function RootLayout({
         {/* Pretendard Variable 자체 호스팅(unicode-range 조각이라 페이지에 필요한 글자 조각만 받는다) */}
         {/* eslint-disable-next-line @next/next/no-css-tags */}
         <link rel="stylesheet" href="/fonts/pretendard/pretendardvariable-dynamic-subset.css" />
-        {/* 아이콘 링크는 metadata.icons·app/icon.tsx·app/apple-icon.tsx 가 넣는다(수동 링크 중복 제거) */}
+        {/* 아이콘 링크는 metadata.icons 가 넣는다(public/favicon.ico·icon-*.png·apple-touch-icon.png) */}
       </head>
       <body className="flex min-h-dvh flex-col bg-canvas text-fg">
         {jsonLd.map((schema, i) => (

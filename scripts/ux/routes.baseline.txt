@@ -88,7 +88,6 @@
 ƒ /api/webhooks/clerk
 ƒ /api/youtube/channels/suggest
 ƒ /api/youtube/search
-○ /apple-icon
 ƒ /auth/callback
 ƒ /channels
 ƒ /channels/[channelId]
@@ -102,7 +101,6 @@
 ƒ /community/write
 ƒ /consulting
 ○ /feed.xml
-○ /icon
 ○ /incubating
 ○ /insights
 ƒ /insights/[slug]
