@@ -1,8 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- 시안과 같은 크기의 정적 사진(public/home), 최적화 서버를 거치지 않는다 */
 /**
- * 홈 서비스 5가지 #services(DESIGN 6.8 서비스 사진 카드 · 6.27 목록 패널 · 7.1 5행). 네비와 같은 두 묶음.
- * - 배치(소유자 요청 2026-10-17): 1줄 유튜브 트렌드 서치 큰 카드(그림 = /trend-search 첫 화면 축소판)
- *   2줄 팀비블 1:1 컨설팅 · 유튜브 채널 대행, 3줄 브랜드 인큐베이팅 · 커뮤니티 & 무료자료(모두 사진 카드)
+ * 홈 서비스 #services(DESIGN 6.8 서비스 사진 카드 · 7.1 5행).
+ * - 배치: 1줄 팀비블 1:1 컨설팅 · 유튜브 채널 대행, 2줄 브랜드 인큐베이팅 · 커뮤니티 & 무료자료(모두 사진 카드)
+ *   유튜브 트렌드 서치 큰 카드는 소유자 요청(2026-12-12)으로 홈 맨 아래로 옮겼다(HomeTrendSearch.tsx)
  * 카드 전체가 링크(제목 안 a 의 ::after). 포커스 링은 카드 둘레에 그린다.
  * 모션 A(소유자 결정 2026-10-17): 머리·제목·카드가 화면에 들어올 때 한 번 떠오른다(data-animate="rise", 홈 AnimationObserver).
  *   사진 카드는 hover 때 선 색(기존) + 액자 안 사진만 1.02 확대(카드 들림 없음, 움직임 줄이기면 확대 없음).
@@ -14,12 +14,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
-import { SearchIcon } from "@/components/ui/icons";
-import HomeResultPreview from "./HomeResultPreview";
 import { HIDDEN_SERVICES } from "@/lib/hiddenServices";
 
-/** 보이는 서비스 수(트렌드 서치·컨설팅·커뮤니티 3개 + 숨기지 않은 대행·인큐베이팅) */
-const SERVICE_COUNT = 3 + (HIDDEN_SERVICES.agency ? 0 : 1) + (HIDDEN_SERVICES.incubating ? 0 : 1);
+/** 이 구역에 보이는 서비스 수(컨설팅·커뮤니티 2개 + 숨기지 않은 대행·인큐베이팅) */
+const SERVICE_COUNT = 2 + (HIDDEN_SERVICES.agency ? 0 : 1) + (HIDDEN_SERVICES.incubating ? 0 : 1);
 
 /** 마케팅 카드(누를 수 있는 카드라 hover 는 선 색, 사진 카드는 사진만 1.02 확대) + 카드 둘레 포커스 링 */
 const CARD =
@@ -103,60 +101,6 @@ function PhotoCard({
   );
 }
 
-/**
- * 유튜브 트렌드 서치 큰 카드: 위는 /trend-search 첫 화면 축소판(제목 · 검색창 모양 링크 · 예시 · 결과 미리보기 표),
- * 아래는 다른 카드와 같은 글 영역(제목 · 설명 · 무료 · 더 보기). 홈에서는 검색하지 않고 검색창을 누르면 /trend-search 로 간다.
- * 안에 링크가 여러 개라 카드 전체 링크(::after)를 쓰지 않는다.
- */
-function TrendSearchCard() {
-  const EXAMPLES = ["캠핑", "영어 공부", "주식 투자", "다이어트", "여행 브이로그"];
-  return (
-    <article className="overflow-hidden rounded-panel border border-line bg-surface">
-      <div className="border-b border-line p-5 sm:p-6 lg:p-8">
-        <p className="text-h4 font-extrabold md:text-h3">
-          <span className="text-fg-3">키워드 하나로 </span>
-          <span className="whitespace-nowrap">유튜브 트렌드</span>
-          <span className="text-fg-3">를 파악하세요</span>
-        </p>
-        <Link
-          href="/trend-search"
-          className="group/search mt-5 flex h-14 max-w-2xl items-center gap-3 rounded-control border border-line-strong bg-canvas pl-4 pr-1.5 transition-colors duration-150 hover:border-line-hover"
-        >
-          <SearchIcon className="text-fg-3" />
-          <span className="min-w-0 flex-1 truncate text-ui text-fg-3">분석할 키워드를 입력하세요</span>
-          <span className="inline-flex h-11 shrink-0 items-center rounded-control bg-accent px-4 text-ui font-semibold text-accent-ink transition-colors duration-150 group-hover/search:bg-accent-hover">
-            분석 시작
-          </span>
-          <span className="sr-only">유튜브 트렌드 서치에서 검색하기</span>
-        </Link>
-        <p aria-hidden="true" className="mt-3 flex flex-wrap items-center gap-1.5 text-caption text-fg-3">
-          <span className="mr-1">예시</span>
-          {EXAMPLES.map((k) => (
-            <span key={k} className="inline-flex h-8 items-center rounded-control border border-line px-2.5 text-fg-2">{k}</span>
-          ))}
-        </p>
-        <HomeResultPreview className="mt-6" linkHref="/trend-search" />
-      </div>
-      <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:p-8">
-        <div className="min-w-0">
-          <h4 className="text-title">
-            <Link href="/trend-search" className="hover:underline hover:underline-offset-4">유튜브 트렌드 서치</Link>
-          </h4>
-          <p className="mt-2.5 text-ui text-fg-2 lg:text-body">{`키워드${DOT}채널${DOT}데이터 분석 도구를 한곳에서 사용하세요. 영상 찾기${DOT}채널 찾기${DOT}채널 분석${DOT}브레이크아웃.`}</p>
-        </div>
-        <div className="shrink-0 border-t border-line pt-4 lg:min-w-[280px]">
-          <p className="tnum text-h4 font-extrabold">무료</p>
-          <Meta items={["영상 검색 하루 2회", "유료 월 19,000원부터"]} className="tnum mt-1" />
-          <Link href="/trend-search" className={cx(MORE, "hover:text-fg-2")}>
-            검색해 보기 <span aria-hidden="true" className={ARROW}>→</span>
-          </Link>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-
 export default function HomeServices() {
   return (
     <section id="services" aria-labelledby="services-title" className="scroll-mt-16 border-b border-line">
@@ -167,11 +111,8 @@ export default function HomeServices() {
           <span className="block">돕기 위해 연구합니다</span>
         </h2>
 
-        {/* 서비스 5가지(소유자 배치 2026-10-17): 1줄 트렌드 서치 · 2줄 컨설팅·채널 대행 · 3줄 인큐베이팅·커뮤니티 */}
+        {/* 1줄 컨설팅·채널 대행 · 2줄 인큐베이팅·커뮤니티 */}
         <div className="mt-12 grid grid-cols-1 gap-4 md:mt-16 lg:grid-cols-12 lg:gap-6">
-          <div data-animate="rise" className="lg:col-span-12">
-            <TrendSearchCard />
-          </div>
             <PhotoCard
               className="lg:col-span-6"
               img={{
@@ -227,10 +168,11 @@ export default function HomeServices() {
             <PhotoCard
               className="lg:col-span-6"
               img={{
-                src: "/home/svc-community.webp",
-                width: 480,
-                height: 600,
-                alt: "모임 공간에 모여 앉아 발표를 듣는 사람들",
+                // 원본 480×600 을 AI 로 2배 확대한 뒤 흑백(소유자 요청 2026-12-12)
+                src: "/home/svc-community-bw.webp",
+                width: 1280,
+                height: 1600,
+                alt: "모임 공간에 모여 앉아 발표를 듣는 사람들(흑백 사진)",
                 position: "object-[50%_62%]",
               }}
               title="커뮤니티 & 무료자료"

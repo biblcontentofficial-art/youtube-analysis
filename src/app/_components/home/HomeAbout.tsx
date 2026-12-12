@@ -1,9 +1,9 @@
 /* eslint-disable @next/next/no-img-element -- 정적 사진(public/home), 다른 홈 부품과 같이 최적화 서버를 거치지 않는다 */
 /**
- * 홈 비블 소개 #about(2026-10-16 소유자 확정 안 C). 작은 정사각 인물 사진(3칸) + 제목·설명·사실 3줄(9칸).
+ * 홈 비블 소개 #about(2026-10-16 소유자 확정 안 C). 작은 정사각 그림(3칸) + 제목·설명·사실 3줄(9칸).
  * 첫 화면 아래라 '첫 화면 인물 사진 없음' 규칙과 부딪히지 않는다.
  * 모션 A(소유자 결정 2026-10-17): 머리·사진·글 묶음이 화면에 들어올 때 한 번 떠오른다(data-animate="rise").
- * 사진은 public/home/bibl-portrait-original.webp(배경을 지우지 않은 원본 public/studio/instructor.jpg 를 머리~어깨 정사각으로 잘라 800px, 소유자 요청 2026-10-17: 머리 위 여백 조금, 가슴 위에서 자름).
+ * 그림은 bibl 손글씨 로고(소유자 요청 2026-12-12: 인물 사진 대신 로고). 1:1 컨설팅 페이지 소개와 같은 파일을 쓴다.
  */
 import { SectionHeader } from "@/components/ui/section-header";
 
@@ -34,10 +34,10 @@ export default function HomeAbout() {
           <figure data-animate="rise" className="w-40 sm:w-52 lg:col-span-3 lg:w-auto">
             <div className="overflow-hidden rounded-panel border border-line bg-canvas">
               <img
-                src="/home/bibl-portrait-original.webp"
-                width={720}
-                height={720}
-                alt="비블 프로필 사진. 회색 배경 앞 검은 재킷 차림"
+                src="/studio/consulting-v2/bibl-logo-about.webp"
+                width={800}
+                height={800}
+                alt="bibl 로고"
                 className="aspect-square w-full object-cover"
                 loading="lazy"
                 decoding="async"
