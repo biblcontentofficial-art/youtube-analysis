@@ -5,6 +5,7 @@
  * 예외: 공개 게시판(비블 bibl 칼럼, 2026-10-30)은 middleware 가 x-community-public 헤더를 붙인 경로에서만
  * 비회원에게 배너 + 가입 안내 줄 + 본문을 보여 준다(탭·사이드바 없음). 페이지의 canReadBoard 가 한 번 더 막는다.
  * 로그인 시: 배너 → 머리(CommunityChrome: 타이틀 + 새 포스트) → 탭(커뮤니티/랭킹/소개) → 좌측 게시판 메뉴 + 본문.
+ * 자료 다운로드만 쓰는 동안(COMMUNITY_DOWNLOADS_ONLY, 2026-12-12)은 머리·탭·사이드바 없이 본문만 그리고, 비로그인은 DownloadGate 를 본다.
  * 사이드 카드의 카테고리 링크 규약: /community?cat={slug}
  */
 
@@ -16,9 +17,11 @@ import { currentUser } from "@/lib/auth";
 import { getBoards, getBoardCounts, getCommunityStats, getRecentBoardIds } from "@/lib/communityDb";
 import { canModerateCommunity, groupBoards } from "@/lib/community";
 import { buttonClass } from "@/components/ui/button";
+import { COMMUNITY_DOWNLOADS_ONLY, DOWNLOAD_BOARD_SLUG } from "@/lib/hiddenServices";
 import CommunityTabs from "./_components/CommunityTabs";
 import CommunitySidebar from "./_components/CommunitySidebar";
 import CommunityGate from "./_components/CommunityGate";
+import DownloadGate from "./_components/DownloadGate";
 import CommunityChrome from "./_components/CommunityChrome";
 import VisitTracker from "./_components/VisitTracker";
 import TrackVisit from "@/app/_components/TrackVisit";
@@ -26,8 +29,10 @@ import TrackVisit from "@/app/_components/TrackVisit";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "비블 커뮤니티",
-  description: "비블랩 회원들의 유튜브·사업 공간",
+  title: COMMUNITY_DOWNLOADS_ONLY ? "자료 다운로드" : "비블 커뮤니티",
+  description: COMMUNITY_DOWNLOADS_ONLY
+    ? "유튜브 AI 자동화, 프롬프트, 스킬 자료를 내려받습니다."
+    : "비블랩 회원들의 유튜브·사업 공간",
   // 회원 전용 공간이라 검색엔진에 색인하지 않는다
   robots: { index: false, follow: false },
 };
@@ -82,7 +87,9 @@ export default async function CommunityLayout({ children }: { children: ReactNod
         <div className="mx-auto max-w-wide px-6 py-6 lg:px-8 lg:py-8">
           <div className="mb-6 flex flex-col gap-3 rounded-card border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
             <p className="text-body-sm text-fg-2">
-              <span className="font-semibold text-fg">비블 bibl 칼럼</span>은 누구나 읽을 수 있어요. 가입하면 커뮤니티 전체와 무료자료를 이용할 수 있습니다.
+              <span className="font-semibold text-fg">비블 bibl 칼럼</span>은 누구나 읽을 수 있어요. {COMMUNITY_DOWNLOADS_ONLY
+                ? "가입하면 AI 자동화·프롬프트 자료를 무료로 내려받을 수 있습니다."
+                : "가입하면 커뮤니티 전체와 무료자료를 이용할 수 있습니다."}
             </p>
             <Link href="/sign-in?next=%2Fcommunity" className={buttonClass({ size: "sm" })}>
               무료로 가입하기
@@ -95,6 +102,17 @@ export default async function CommunityLayout({ children }: { children: ReactNod
   }
 
   // 비로그인 → 입장 게이트 (하위 page.tsx는 렌더되지 않는다)
+  if (!user && COMMUNITY_DOWNLOADS_ONLY) {
+    const board = boards.find((b) => b.slug === DOWNLOAD_BOARD_SLUG) ?? null;
+    const counts = await countsP.catch((): Record<string, number> => ({}));
+    return (
+      <div className="min-h-screen bg-canvas">
+        <div className="mx-auto max-w-wide px-6 py-10 lg:px-8 lg:py-16">
+          <DownloadGate boardName={board?.name ?? null} count={board ? counts[board.id] ?? 0 : 0} />
+        </div>
+      </div>
+    );
+  }
   if (!user) {
     return (
       <div className="min-h-screen bg-canvas">
@@ -110,6 +128,18 @@ export default async function CommunityLayout({ children }: { children: ReactNod
               </Suspense>
             }
           />
+        </div>
+      </div>
+    );
+  }
+
+  if (COMMUNITY_DOWNLOADS_ONLY) {
+    return (
+      <div className="min-h-screen bg-canvas">
+        <VisitTracker />
+        <TrackVisit page="community" />
+        <div className="mx-auto max-w-wide px-6 py-10 lg:px-8 lg:py-16">
+          <main className="mx-auto min-w-0 max-w-4xl">{children}</main>
         </div>
       </div>
     );

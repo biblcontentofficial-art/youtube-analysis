@@ -318,7 +318,7 @@ export default function PostForm({
     <div>
       <Link href="/community" className={TEXT_LINK}>
         <span aria-hidden="true">←</span>
-        커뮤니티
+        자료 다운로드
       </Link>
       <h1 className="mt-2 text-title font-extrabold text-fg">{isEdit ? "글 수정" : "글쓰기"}</h1>
 

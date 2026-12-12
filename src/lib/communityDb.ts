@@ -151,6 +151,30 @@ export async function getAttachments(postId: string): Promise<Attachment[]> {
   return (data ?? []) as Attachment[];
 }
 
+/** 자료 다운로드 목록: 게시판의 글 전부(최신순)와 첨부파일 */
+export async function listDownloads(boardId: string): Promise<{ post: CommunityPost; files: Attachment[] }[]> {
+  const db = getSupabase();
+  if (!db) return [];
+  const { data: posts, error } = await db
+    .from("community_posts")
+    .select("*")
+    .eq("board_id", boardId)
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) console.error("[community:downloads]", error.message);
+  const rows = (posts ?? []) as CommunityPost[];
+  if (rows.length === 0) return [];
+  const { data: files, error: fileError } = await db
+    .from("community_attachments")
+    .select("*")
+    .in("post_id", rows.map((p) => p.id))
+    .order("created_at", { ascending: true });
+  if (fileError) console.error("[community:downloads:files]", fileError.message);
+  const all = (files ?? []) as Attachment[];
+  return rows.map((post) => ({ post, files: all.filter((f) => f.post_id === post.id) }));
+}
+
 /** 내가 이 글에 좋아요를 눌렀는지 */
 export async function hasLiked(postId: string, userId: string): Promise<boolean> {
   const db = getSupabase();

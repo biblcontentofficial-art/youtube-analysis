@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- 시안과 같은 크기의 정적 사진(public/home), 최적화 서버를 거치지 않는다 */
 /**
  * 홈 서비스 #services(DESIGN 6.8 서비스 사진 카드 · 7.1 5행).
- * - 배치: 1줄 팀비블 1:1 컨설팅 · 유튜브 채널 대행, 2줄 브랜드 인큐베이팅 · 커뮤니티 & 무료자료(모두 사진 카드)
+ * - 배치: 1줄 팀비블 1:1 컨설팅 · 유튜브 채널 대행, 2줄 브랜드 인큐베이팅 · 자료 다운로드(모두 사진 카드)
  *   유튜브 트렌드 서치 큰 카드는 소유자 요청(2026-12-12)으로 홈 맨 아래로 옮겼다(HomeTrendSearch.tsx)
  * 카드 전체가 링크(제목 안 a 의 ::after). 포커스 링은 카드 둘레에 그린다.
  * 모션 A(소유자 결정 2026-10-17): 머리·제목·카드가 화면에 들어올 때 한 번 떠오른다(data-animate="rise", 홈 AnimationObserver).
@@ -16,7 +16,7 @@ import { cx } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import { HIDDEN_SERVICES } from "@/lib/hiddenServices";
 
-/** 이 구역에 보이는 서비스 수(컨설팅·커뮤니티 2개 + 숨기지 않은 대행·인큐베이팅) */
+/** 이 구역에 보이는 서비스 수(컨설팅·자료 다운로드 2개 + 숨기지 않은 대행·인큐베이팅) */
 const SERVICE_COUNT = 2 + (HIDDEN_SERVICES.agency ? 0 : 1) + (HIDDEN_SERVICES.incubating ? 0 : 1);
 
 /** 마케팅 카드(누를 수 있는 카드라 hover 는 선 색, 사진 카드는 사진만 1.02 확대) + 카드 둘레 포커스 링 */
@@ -111,7 +111,7 @@ export default function HomeServices() {
           <span className="block">돕기 위해 연구합니다</span>
         </h2>
 
-        {/* 1줄 컨설팅·채널 대행 · 2줄 인큐베이팅·커뮤니티 */}
+        {/* 1줄 컨설팅·채널 대행 · 2줄 인큐베이팅·자료 다운로드 */}
         <div className="mt-12 grid grid-cols-1 gap-4 md:mt-16 lg:grid-cols-12 lg:gap-6">
             <PhotoCard
               className="lg:col-span-6"
@@ -175,12 +175,12 @@ export default function HomeServices() {
                 alt: "모임 공간에 모여 앉아 발표를 듣는 사람들(흑백 사진)",
                 position: "object-[50%_62%]",
               }}
-              title="커뮤니티 & 무료자료"
+              title="자료 다운로드"
               href="/community"
-              desc={`막히는 지점을 묻고, 기획 템플릿${DOT}체크리스트${DOT}전자책 같은 실무 자료를 무료로 받아갑니다.`}
+              desc={`유튜브 작업에 바로 쓰는 AI 자동화${DOT}프롬프트${DOT}스킬 자료를 무료로 받아갑니다.`}
               price="무료"
-              meta={["회원가입만 하면 입장", "멤버 1,409명"]}
-              more="무료로 가입하고 입장하기"
+              meta={["회원가입만 하면 다운로드"]}
+              more="자료 받으러 가기"
             />
         </div>
       </div>

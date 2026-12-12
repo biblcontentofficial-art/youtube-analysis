@@ -32,7 +32,7 @@ export default async function CommunityAdminPage() {
             href="/community"
             className="mt-6 inline-block rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-black transition hover:bg-neutral-200"
           >
-            커뮤니티로 이동
+            자료 다운로드로 이동
           </Link>
         </div>
       </Shell>
@@ -67,7 +67,7 @@ export default async function CommunityAdminPage() {
           </p>
         </div>
         <Link href="/community" className="text-sm text-neutral-400 transition hover:text-white">
-          커뮤니티
+          자료 다운로드
         </Link>
       </div>
 

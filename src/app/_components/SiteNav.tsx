@@ -14,7 +14,7 @@ import { withoutHiddenServices } from "@/lib/hiddenServices";
  * 전역 네비(DESIGN 6.2, 레이아웃 F). 루트 레이아웃의 정적 렌더를 지키려고 경로 분기·현재 위치·로그인 표시는
  * 모두 이 클라이언트 잎에서만 한다(루트 레이아웃 auth()·cookies() 금지).
  *
- * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 커뮤니티 & 무료자료 · 스터디(2026-12-09) │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅
+ * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 자료 다운로드 · 스터디(2026-12-09) │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅
  * - 요금제는 오른쪽 끝(사용량 배지·프로필 앞)에 따로 둔다(2026-12-02). 무료로 쓰다 검색 횟수를 다 쓴 사람(한도 초과)에게만 보인다(2026-12-06)
  *   모두 흰 600(현재 위치는 accent). 오른쪽은 홈형 로그인·시작하기, 앱형 남은 횟수 배지 · 아바타
  * - 1280 미만: 56px 한 줄(로고 · 시작하기 또는 아바타 · 메뉴 버튼) + 늘 보이는 메뉴 줄(MobileQuickNav, 2026-12-09) + 전체 높이 메뉴 시트
@@ -59,7 +59,7 @@ const WITH_BIBL: NavItem[] = withoutHiddenServices([
 
 const DIY: NavItem[] = [
   { href: "/trend-search", label: "유튜브 트렌드 서치", match: (p) => APP_TOOL_ROUTES.some((b) => under(p, b)) },
-  { href: "/community", label: "커뮤니티 & 무료자료", match: (p) => under(p, "/community") },
+  { href: "/community", label: "자료 다운로드", match: (p) => under(p, "/community") },
   // 비블 스터디(소유자 요청 2026-12-09): 썸네일 스터디(로그인 회원) · 원고 스터디(유료 회원) 탭 2개
   { href: "/study", label: "콘텐츠 스터디", match: (p) => under(p, "/study") },
   { href: "/pricing", label: "요금제", match: (p) => p === "/pricing" },
@@ -85,7 +85,7 @@ const CONSULT = WITH_BIBL.find((i) => i.href === "/teambibl")!;
  */
 const MOBILE_QUICK: { item: NavItem; lines: [string, string?] }[] = [
   { item: DIY[0], lines: ["유튜브", "서치"] },
-  { item: DIY[1], lines: ["커뮤니티"] },
+  { item: DIY[1], lines: ["자료", "다운로드"] },
   { item: CONSULT, lines: ["1:1 유튜브", "컨설팅"] },
   { item: STUDY_THUMB, lines: ["썸네일", "스터디"] },
   { item: STUDY_SCRIPT, lines: ["원고", "스터디"] },

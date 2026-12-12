@@ -1,5 +1,6 @@
 /**
- * /community — Skool형 통합 피드
+ * /community — 자료 다운로드 목록(COMMUNITY_DOWNLOADS_ONLY, 소유자 요청 2026-12-12). 공개 칼럼(?cat=column)만 아래 피드로 그린다.
+ * 스위치를 끄면 예전 Skool형 통합 피드로 돌아간다:
  * 게시판 칩(모바일) + 피드 머리(현재 게시판·검색·최신/인기) + 공지 상단 고정 + 페이지네이션.
  * 레이아웃 게이트가 비로그인을 먼저 막지만, canReadBoard 필터로 이중 방어한다.
  */
@@ -14,13 +15,16 @@ import {
   getGradeMap,
   getMonthlyAuthorRanking,
   getRecentBoardIds,
+  listDownloads,
   listFeed,
   listPosts,
 } from "@/lib/communityDb";
-import { PAGE_SIZE, canReadBoard, isPublicBoard, type PostSummary } from "@/lib/community";
+import { PAGE_SIZE, canModerateCommunity, canReadBoard, isPublicBoard, type PostSummary } from "@/lib/community";
+import { COMMUNITY_DOWNLOADS_ONLY, DOWNLOAD_BOARD_SLUG } from "@/lib/hiddenServices";
 import { buttonClass, cx } from "@/components/ui/button";
 import CategoryChips from "./_components/CategoryChips";
 import ChallengeLeaderboard from "./_components/ChallengeLeaderboard";
+import DownloadList from "./_components/DownloadList";
 import FeedCard from "./_components/FeedCard";
 import FeedHeader from "./_components/FeedHeader";
 import FeedSkeleton from "./_components/FeedSkeleton";
@@ -71,12 +75,21 @@ type FeedParams = Awaited<Props["searchParams"]>;
  */
 export default async function CommunityFeedPage({ searchParams }: Props) {
   const sp = await searchParams;
+  if (COMMUNITY_DOWNLOADS_ONLY && !isPublicBoard((sp.cat ?? "").trim())) return <Downloads />;
   const key = [sp.cat ?? "", sp.page ?? "", sp.q ?? "", sp.sort ?? ""].join("|");
   return (
     <Suspense key={key} fallback={<FeedSkeleton />}>
       <CommunityFeed sp={sp} />
     </Suspense>
   );
+}
+
+/** 자료 다운로드 목록. 레이아웃이 비로그인을 먼저 막지만 canReadBoard 로 한 번 더 막는다 */
+async function Downloads() {
+  const [user, boards] = await Promise.all([currentUser(), getBoards()]);
+  const board = boards.find((b) => b.slug === DOWNLOAD_BOARD_SLUG) ?? null;
+  const items = board && canReadBoard(board, user) ? await listDownloads(board.id) : [];
+  return <DownloadList board={board} items={items} isModerator={canModerateCommunity(user)} />;
 }
 
 async function CommunityFeed({ sp }: { sp: FeedParams }) {
@@ -161,15 +174,17 @@ async function CommunityFeed({ sp }: { sp: FeedParams }) {
   return (
     <div className="space-y-4">
       {/* 게시판 칩 (모바일 전용 · 데스크톱은 좌측 메뉴) */}
-      <div className="lg:hidden">
-        <CategoryChips
-          boards={readable.map(({ id, slug, name }) => ({ id, slug, name }))}
-          activeCat={activeBoard?.slug}
-          sort={sort}
-          q={q}
-          recentBoardIds={[...recentBoardIds]}
-        />
-      </div>
+      {!COMMUNITY_DOWNLOADS_ONLY && (
+        <div className="lg:hidden">
+          <CategoryChips
+            boards={readable.map(({ id, slug, name }) => ({ id, slug, name }))}
+            activeCat={activeBoard?.slug}
+            sort={sort}
+            q={q}
+            recentBoardIds={[...recentBoardIds]}
+          />
+        </div>
+      )}
 
       {/* 피드 머리: 현재 게시판 + 글 수 + 설명 · 검색 · 최신/인기 */}
       <FeedHeader

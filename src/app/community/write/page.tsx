@@ -10,13 +10,14 @@ import {
   type Board,
   type Viewer,
 } from "@/lib/community";
+import { isOpenCommunityBoard } from "@/lib/hiddenServices";
 import { buttonClass, cx } from "@/components/ui/button";
 import PostForm from "./_components/PostForm";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "글쓰기 | 비블 커뮤니티",
+  title: "글쓰기 | 비블랩",
   robots: { index: false, follow: false },
 };
 
@@ -49,7 +50,7 @@ export default async function CommunityWritePage({
 
   // 글쓰기 가능한 게시판만 노출 (회원 등급 기준)
   const [allBoards, membership] = await Promise.all([getBoards(), getViewerMembership(viewer)]);
-  const writable = allBoards.filter((b) => canWriteBoard(b, viewer, membership));
+  const writable = allBoards.filter((b) => isOpenCommunityBoard(b.slug) && canWriteBoard(b, viewer, membership));
 
   // ── 수정 모드 ─────────────────────────────────────────────
   if (postId) {
@@ -60,7 +61,7 @@ export default async function CommunityWritePage({
           title="글을 찾을 수 없습니다"
           desc="이미 삭제되었거나 잘못된 주소입니다."
           href="/community"
-          cta="커뮤니티로 이동"
+          cta="자료 다운로드로 이동"
         />
       );
     }
@@ -109,7 +110,7 @@ export default async function CommunityWritePage({
         title="글을 쓸 수 있는 게시판이 없습니다"
         desc="현재 계정 등급으로 작성 가능한 게시판이 없습니다. 운영진에게 문의해 주세요."
         href="/community"
-        cta="커뮤니티로 이동"
+        cta="자료 다운로드로 이동"
       />
     );
   }

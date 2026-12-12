@@ -37,6 +37,7 @@ import ViewTracker from "./_components/ViewTracker";
 import MemberAvatar from "../../_components/MemberAvatar";
 import PostContent from "../../_components/PostContent";
 import { buttonClass } from "@/components/ui/button";
+import { COMMUNITY_DOWNLOADS_ONLY, DOWNLOAD_BOARD_SLUG } from "@/lib/hiddenServices";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,7 @@ function safeDecode(v: string): string {
  * 제목을 다르게 주면 그것만으로 글의 존재 여부가 새어 나가기 때문이다.
  */
 const GENERIC_METADATA: Metadata = {
-  title: "비블 커뮤니티",
+  title: COMMUNITY_DOWNLOADS_ONLY ? "자료 다운로드" : "비블 커뮤니티",
   robots: { index: false, follow: false },
 };
 
@@ -106,7 +107,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   // 그 밖의 게시판은 회원 전용이라 색인하지 않는다(레이아웃의 noindex 를 명시적으로 유지)
   return {
-    title: `${post.title} | 비블 커뮤니티`,
+    title: `${post.title} | ${COMMUNITY_DOWNLOADS_ONLY ? "자료 다운로드" : "비블 커뮤니티"}`,
     description,
     robots: { index: false, follow: false },
   };
@@ -153,7 +154,7 @@ export default async function CommunityPostPage({ params }: { params: Params }) 
             href="/community"
             className={buttonClass({ variant: "secondary" })}
           >
-            커뮤니티 홈
+            {COMMUNITY_DOWNLOADS_ONLY ? "자료 다운로드" : "커뮤니티 홈"}
           </Link>
         </div>
       </div>
@@ -180,7 +181,9 @@ export default async function CommunityPostPage({ params }: { params: Params }) 
     getGradeMap(peopleIds),
   ]);
 
-  const listHref = `/community/${boardSlug}`;
+  // 자료 글(2026-12-12): 파일을 본문 위에 두고 좋아요·댓글은 그리지 않는다. 목록은 /community
+  const isDownload = COMMUNITY_DOWNLOADS_ONLY && board.slug === DOWNLOAD_BOARD_SLUG;
+  const listHref = isDownload ? "/community" : `/community/${boardSlug}`;
 
   return (
     <div className="mx-auto max-w-[720px]">
@@ -189,7 +192,7 @@ export default async function CommunityPostPage({ params }: { params: Params }) 
       <div className="mb-4">
         <Link href={listHref} className={TEXT_LINK}>
           <span aria-hidden="true">←</span>
-          {board.name}
+          {isDownload ? "자료 다운로드" : board.name}
         </Link>
       </div>
 
@@ -228,33 +231,44 @@ export default async function CommunityPostPage({ params }: { params: Params }) 
         </div>
       </header>
 
+      {/* 자료 글은 파일 먼저 */}
+      {isDownload && attachments.length > 0 && (
+        <div className="pt-8">
+          <AttachmentList attachments={attachments} />
+        </div>
+      )}
+
       {/* 본문 */}
-      <PostContent content={post.content} />
+      <PostContent content={post.content} className={isDownload && attachments.length > 0 ? "pb-8 text-body text-fg-1 break-words" : undefined} />
 
       {/* 첨부파일 */}
-      <AttachmentList attachments={attachments} />
+      {!isDownload && <AttachmentList attachments={attachments} />}
 
-      {/* 좋아요 */}
-      <div className="flex justify-center border-t border-line py-8">
-        <LikeButton
-          postId={post.id}
-          initialLiked={liked}
-          initialCount={post.like_count}
-          isLoggedIn={!!viewer}
-        />
-      </div>
+      {!isDownload && (
+        <>
+          {/* 좋아요 */}
+          <div className="flex justify-center border-t border-line py-8">
+            <LikeButton
+              postId={post.id}
+              initialLiked={liked}
+              initialCount={post.like_count}
+              isLoggedIn={!!viewer}
+            />
+          </div>
 
-      {/* 댓글 */}
-      <CommentSection
-        postId={post.id}
-        postAuthorId={post.author_id}
-        comments={comments}
-        avatarMap={avatarMap}
-        gradeMap={gradeMap}
-        currentUserId={viewer?.id ?? null}
-        canModerate={isModerator}
-        isLoggedIn={!!viewer}
-      />
+          {/* 댓글 */}
+          <CommentSection
+            postId={post.id}
+            postAuthorId={post.author_id}
+            comments={comments}
+            avatarMap={avatarMap}
+            gradeMap={gradeMap}
+            currentUserId={viewer?.id ?? null}
+            canModerate={isModerator}
+            isLoggedIn={!!viewer}
+          />
+        </>
+      )}
 
       {/* 목록으로 (위 뒤로가기와 같은 주소) */}
       <div className="mt-8 border-t border-line pt-2">

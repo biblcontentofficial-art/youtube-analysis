@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
-import { isHiddenServicePath } from "@/lib/hiddenServices";
+import { isClosedCommunityUrl, isHiddenServicePath } from "@/lib/hiddenServices";
 import { isAdminEmail } from "@/lib/adminAuth";
 
 // www.bibllab.com → bibllab.com 리다이렉트
@@ -95,6 +95,14 @@ export default async function middleware(req: NextRequest) {
   // tmklab 도메인 rewrite
   const tmklabResponse = handleTmklab(req);
   if (tmklabResponse) return tmklabResponse;
+
+  // 자료 다운로드만 남긴 커뮤니티(2026-12-12): 닫은 게시판·랭킹·소개 주소는 자료 목록으로
+  if (isClosedCommunityUrl(req.nextUrl.pathname, req.nextUrl.searchParams.get("cat"))) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/community";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
 
   // 커뮤니티 공개 게시판(비블 bibl 칼럼) 표시: 레이아웃 게이트가 이 헤더로 비회원 통과 여부를 정한다.
   // 바깥에서 보낸 같은 이름 헤더는 먼저 지운다(위조 방지). 목록 /community?cat=column · 글 /community/column/{id}
