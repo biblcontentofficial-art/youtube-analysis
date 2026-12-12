@@ -29,6 +29,8 @@ import {
   getPost,
   hasLiked,
 } from "@/lib/communityDb";
+import { contentVideoId, downloadVideoId, getVideoTitle } from "@/lib/downloadVideos";
+import VideoPlayer from "../../_components/VideoPlayer";
 import AttachmentList from "./_components/AttachmentList";
 import CommentSection from "./_components/CommentSection";
 import LikeButton from "./_components/LikeButton";
@@ -181,8 +183,10 @@ export default async function CommunityPostPage({ params }: { params: Params }) 
     getGradeMap(peopleIds),
   ]);
 
-  // 자료 글(2026-12-12): 파일을 본문 위에 두고 좋아요·댓글은 그리지 않는다. 목록은 /community
+  // 자료 글(2026-12-12): 이어진 영상(본문에 유튜브 주소가 있으면 본문이 그리므로 뺀다)과 파일을 본문 위에 두고 좋아요·댓글은 그리지 않는다. 목록은 /community
   const isDownload = COMMUNITY_DOWNLOADS_ONLY && board.slug === DOWNLOAD_BOARD_SLUG;
+  const videoId = isDownload && !contentVideoId(post.content) ? downloadVideoId(post) : null;
+  const videoTitle = videoId ? await getVideoTitle(videoId) : null;
   const listHref = isDownload ? "/community" : `/community/${boardSlug}`;
 
   return (
@@ -230,6 +234,12 @@ export default async function CommunityPostPage({ params }: { params: Params }) 
           )}
         </div>
       </header>
+
+      {videoId && (
+        <div className="pt-8">
+          <VideoPlayer id={videoId} title={videoTitle} />
+        </div>
+      )}
 
       {/* 자료 글은 파일 먼저 */}
       {isDownload && attachments.length > 0 && (

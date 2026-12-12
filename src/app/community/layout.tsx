@@ -139,7 +139,7 @@ export default async function CommunityLayout({ children }: { children: ReactNod
         <VisitTracker />
         <TrackVisit page="community" />
         <div className="mx-auto max-w-wide px-6 py-10 lg:px-8 lg:py-16">
-          <main className="mx-auto min-w-0 max-w-4xl">{children}</main>
+          <main className="mx-auto min-w-0 max-w-5xl">{children}</main>
         </div>
       </div>
     );
