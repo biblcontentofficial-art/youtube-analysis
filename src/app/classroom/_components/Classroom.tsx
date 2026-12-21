@@ -136,10 +136,10 @@ async function sendProgress(lessonId: string, op: ProgressOp): Promise<boolean> 
  * 640 미만은 좌우 여백만 줄인다(buttonClass 의 px-5 와 겹치지 않게 같은 레시피를 그대로 적음).
  */
 const ROW_BUTTON =
-  "inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border border-line-strong bg-surface px-3.5 text-ui font-semibold text-fg transition-colors duration-150 hover:border-line-hover hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-40 sm:px-4";
+  "inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border border-line-strong bg-surface px-3.5 text-body font-semibold text-fg transition-colors duration-150 hover:border-line-hover hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-40 sm:px-4";
 
 /** 플레이어·강의 정보 폭: 남는 폭 전부, 다만 강의 정보까지 한 화면에 들어오게 화면 높이로 상한(1024 이상) */
-const STAGE_WIDTH = "mx-auto w-full lg:max-w-[max(36rem,calc((100dvh-var(--nav-h)-13rem)*16/9))]";
+const STAGE_WIDTH = "mx-auto w-full lg:max-w-[max(36rem,calc((100dvh-var(--nav-h)-14.5rem)*16/9))]";
 
 export default function Classroom({
   slug,
@@ -528,7 +528,7 @@ export default function Classroom({
     <main
       id="main"
       data-classroom-app=""
-      className="lg:grid lg:h-[calc(100dvh-var(--nav-h))] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[minmax(0,1fr)_360px]"
+      className="lg:grid lg:h-[calc(100dvh-var(--nav-h))] lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[minmax(0,1fr)_420px]"
     >
       {/* 플레이어: 휴대폰은 네비 아래에 붙어 커리큘럼을 내려도 보인다(그래서 main 바로 아래에 둔다) */}
       <div className="sticky top-[var(--nav-h)] z-30 bg-canvas lg:static lg:col-start-1 lg:row-start-1 lg:px-8 lg:pt-6">
@@ -556,8 +556,8 @@ export default function Classroom({
 
             {ended && next && current.videoId && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-canvas/80 p-4 text-center md:gap-3">
-                <p className="text-caption text-fg-3">다음 강의</p>
-                <p className="line-clamp-2 max-w-md text-ui font-semibold text-fg md:text-h4">
+                <p className="text-body-sm text-fg-3">다음 강의</p>
+                <p className="line-clamp-2 max-w-md text-body font-semibold text-fg md:text-title">
                   {next.no}강. {next.title}
                 </p>
                 <div className="mt-1 flex flex-wrap justify-center gap-2">
@@ -583,18 +583,18 @@ export default function Classroom({
       {/* 강의 정보: 'N강. 제목' · 주차 · 완료 · 이전/다음 */}
       <div className="relative px-6 pb-8 pt-4 lg:col-start-1 lg:row-start-2 lg:overflow-y-auto lg:px-8 lg:pb-6">
         <div className={STAGE_WIDTH}>
-          <p className="tnum text-caption text-fg-3">
+          <p className="tnum text-ui text-fg-3">
             {current.weekTitle}
             {duration ? ` · ${duration}` : ""}
           </p>
-          <h1 className="mt-1 text-h4 text-fg">
+          <h1 className="mt-1.5 text-h4 text-fg lg:text-title">
             <span className="tnum">{current.no}강.</span> {current.title}
           </h1>
 
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
             {isDone ? (
               <>
-                <p className="inline-flex h-11 items-center gap-2 pr-1 text-ui font-semibold text-fg">
+                <p className="inline-flex h-11 items-center gap-2 pr-1 text-body font-semibold text-fg">
                   <CheckIcon size={20} />
                   완료한 강의
                 </p>
@@ -670,15 +670,15 @@ export default function Classroom({
         className="border-t border-line bg-surface lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-h-0 lg:flex-col lg:border-l lg:border-t-0"
       >
         <div className="shrink-0 border-b border-line px-6 py-4 lg:px-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="classroom-curriculum-title" className="min-w-0 truncate text-ui font-semibold text-fg">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id="classroom-curriculum-title" className="min-w-0 text-lead font-semibold leading-snug text-fg">
               {courseTitle}
             </h2>
-            <span lang="en" aria-hidden="true" className={cx(GATE_LABEL_CLASS, "shrink-0")}>
+            <span lang="en" aria-hidden="true" className={cx(GATE_LABEL_CLASS, "mt-1 shrink-0")}>
               CLASSROOM
             </span>
           </div>
-          <p className="tnum mt-2 text-body-sm text-fg-3">
+          <p className="tnum mt-2 text-ui text-fg-3">
             <span className="font-semibold text-fg">{doneCount}</span> / {lessons.length}강 완료
             {totalSec > 0 ? ` · 총 ${formatTotal(totalSec)}` : ""}
           </p>
@@ -692,7 +692,7 @@ export default function Classroom({
           >
             <div className="h-full bg-chart-1" style={{ width: `${pct}%` }} />
           </div>
-          {summary && <p className="mt-2 text-caption text-fg-3">{summary}</p>}
+          {summary && <p className="mt-2 text-body-sm text-fg-3">{summary}</p>}
         </div>
 
         {/* relative: 안의 sr-only(absolute) 글자가 목록 밖 페이지 높이를 늘리지 않게 이 칸 안에 가둔다 */}
@@ -713,10 +713,10 @@ export default function Classroom({
                     aria-expanded={open}
                     aria-controls={listId}
                     onClick={() => toggleWeek(sec.id)}
-                    className="flex min-h-12 w-full items-center gap-3 px-6 py-2 text-left transition-colors duration-150 hover:bg-surface-2 lg:px-5"
+                    className="flex min-h-14 w-full items-center gap-3 px-6 py-3 text-left transition-colors duration-150 hover:bg-surface-2 lg:px-5"
                   >
-                    <span className="min-w-0 flex-1 text-body-sm font-semibold text-fg">{sec.title}</span>
-                    <span className="tnum shrink-0 text-caption text-fg-3">
+                    <span className="min-w-0 flex-1 text-body font-semibold text-fg">{sec.title}</span>
+                    <span className="tnum shrink-0 text-body-sm text-fg-3">
                       <span aria-hidden="true">
                         {weekDone}/{sec.lessons.length}
                       </span>
@@ -725,7 +725,7 @@ export default function Classroom({
                       </span>
                     </span>
                     <ChevronDownIcon
-                      size={16}
+                      size={18}
                       className={cx("text-fg-3 transition-transform duration-150", open && "rotate-180")}
                     />
                   </button>
@@ -745,15 +745,15 @@ export default function Classroom({
                           aria-current={isCurrent ? "page" : undefined}
                           onClick={(e) => onLessonClick(e, l)}
                           className={cx(
-                            "relative flex min-h-11 items-start gap-3 px-6 py-2.5 transition-colors duration-150 hover:bg-surface-2 lg:px-5",
+                            "relative flex min-h-12 items-start gap-3 px-6 py-3 transition-colors duration-150 hover:bg-surface-2 lg:px-5",
                             isCurrent && "bg-surface-2 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent",
                           )}
                         >
                           <span className="min-w-0 flex-1">
-                            <span className={cx("block text-body-sm", isCurrent ? "font-semibold text-fg" : "text-fg-2")}>
+                            <span className={cx("block text-body leading-snug", isCurrent ? "font-semibold text-fg" : "text-fg-2")}>
                               <span className={cx("tnum", isCurrent ? "text-fg" : "text-fg-3")}>{l.no}강</span> {l.title}
                             </span>
-                            <span className="tnum mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-fg-3">
+                            <span className="tnum mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-body-sm text-fg-3">
                               {isCurrent && playing && <span className="font-semibold text-fg-2">재생 중</span>}
                               {isCurrent && playing && length && <span aria-hidden="true">·</span>}
                               {length && <span>{length}</span>}
@@ -762,7 +762,7 @@ export default function Classroom({
                           </span>
                           {lessonDone && (
                             <span className="mt-0.5 shrink-0 text-fg-3">
-                              <CheckIcon size={16} />
+                              <CheckIcon size={18} />
                               <span className="sr-only">완료</span>
                             </span>
                           )}
