@@ -92,6 +92,10 @@ export function accessSummary(access: CourseAccess): string | null {
   }
   if (access.via === "membership" && access.membership) {
     const end = formatKoDate(access.membership.currentPeriodEnd);
+    if (access.membership.status === "past_due") {
+      // 갱신 결제를 다시 시도하는 3일 동안은 열어 둔다(src/lib/teambibl.ts membershipOpensVod)
+      return "이번 달 결제가 되지 않아 매일 다시 시도하고 있습니다. 마이페이지에서 카드를 확인해 주세요";
+    }
     return access.membership.status === "canceled"
       ? `멤버십을 해지하셨습니다. ${end}까지 볼 수 있습니다`
       : `멤버십 이용 중 · 이번 기간 ${end}까지`;

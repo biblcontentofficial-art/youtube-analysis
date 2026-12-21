@@ -4,7 +4,8 @@
  * VOD 가 열리는 경우(하나라도 맞으면):
  *   (가) course_enrollments 에 active 이고 시작했고 만료 안 된 행(라이브클래스 기존 수강생 source=liveklass 기한 없음 · 관리자 등록)
  *   (나) 팀비블 강의면 teambibl_memberships 가 active·canceled 이고 current_period_end 가 아직 안 지남
- *        (해지해도 이번 기간 끝까지 본다. 결제는 teambibl-payment-dev 가 만든다)
+ *        (해지해도 이번 기간 끝까지 본다), 또는 past_due 이고 기간 끝 + 3일 안(갱신 결제를 다시 시도하는 동안).
+ *        판정은 src/lib/teambibl.ts membershipOpensVod 하나로 결제 쪽과 맞춘다
  *   (다) 관리자(adminAuth.isAdmin)
  * 로그인한 회원 이메일로 사전 등록(course_pending_enrollments)이 있으면 그 자리에서 수강 등록으로 옮긴다.
  * DB 를 못 읽으면 닫는다(실패 시 열지 않음).
@@ -16,6 +17,7 @@ import { isAdmin } from "@/lib/adminAuth";
 import { getSupabase } from "@/lib/supabase";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { TEAMBIBL_COURSE_SLUG, normalizeEmail, type EnrollmentSource, type EnrollmentStatus } from "@/lib/courseDb";
+import { membershipOpensVod } from "@/lib/teambibl";
 
 export type AccessVia = "enrollment" | "membership" | "admin";
 
@@ -139,7 +141,8 @@ async function readMembership(userId: string, now: number): Promise<CourseAccess
   return {
     status: data.status,
     currentPeriodEnd: data.current_period_end ?? null,
-    valid: (data.status === "active" || data.status === "canceled") && isFuture(data.current_period_end, now),
+    // 판정은 결제 쪽과 같은 함수 하나(src/lib/teambibl.ts): active·canceled 는 기간 끝까지, past_due 는 다시 청구하는 3일 동안
+    valid: membershipOpensVod(data, now),
   };
 }
 
