@@ -7,7 +7,7 @@
  * 모션 A(소유자 결정 2026-10-17): 머리·제목·카드가 화면에 들어올 때 한 번 떠오른다(data-animate="rise", 홈 AnimationObserver).
  *   사진 카드는 hover 때 선 색(기존) + 액자 안 사진만 1.02 확대(카드 들림 없음, 움직임 줄이기면 확대 없음).
  *   등장은 카드 바깥 칸(div)에 건다: 카드의 transition-colors 가 등장 전환을 덮지 않게.
- * 팀비블 카드(4기 마감, 2026-10-26): 컨설팅 페이지 #reserve 로 가서 5기 사전예약 창을 바로 연다.
+ * 팀비블 카드: 5기 신청(2026-12-21, 월 490,000원 정기결제)이라 결제 화면(/payment/teambibl)으로 바로 간다. 예전엔 #reserve 사전예약 창.
  * 대행 링크는 결정 1 답 전까지 /studio/consulting(상담 신청). /studio 는 가드 때문에 일반 방문자가 홈으로 튕긴다.
  */
 import Link from "next/link";
@@ -122,12 +122,12 @@ export default function HomeServices() {
                 alt: "1:1 유튜브 컨설팅 팀비블 썸네일. 칠판 앞에서 마주 앉아 이야기하는 비블과 수강생",
                 position: "object-center",
               }}
-              title="1:1 유튜브 컨설팅 (팀비블 5기 사전신청)"
-              href="/teambibl#reserve"
+              title="1:1 유튜브 컨설팅 (팀비블 5기 신청)"
+              href="/payment/teambibl"
               desc="유튜브 채널 성장과 함께 사업을 성장시키는 방법까지, 비블이 1:1로 함께합니다."
               price="월 49만원"
               meta={["매주 1:1 미팅", "VOD 100강", "오프라인 커뮤니티"]}
-              more="5기 사전예약하기"
+              more="5기 신청하기"
             />
             {!HIDDEN_SERVICES.agency && (
               <PhotoCard

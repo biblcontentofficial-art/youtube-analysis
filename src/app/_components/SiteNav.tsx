@@ -47,7 +47,7 @@ const isAuthRoute = (p: string) => ["/sign-in", "/sign-up", "/sso-callback"].som
 const WITH_BIBL: NavItem[] = withoutHiddenServices([
   {
     href: "/teambibl",
-    label: "1:1 유튜브 컨설팅 (팀비블 5기 사전신청)",
+    label: "1:1 유튜브 컨설팅 (팀비블 5기 신청)",
     prefetch: false,
     glow: true, // 소유자 요청 2026-12-06: 노란 그림자 깜빡임
     match: (p) => under(p, "/teambibl"),
@@ -167,7 +167,7 @@ export default function SiteNav() {
   const groups: NavSheetGroup[] = [
     {
       title: "비블과 함께",
-      items: WITH_BIBL.map((i) => (i === CONSULT ? { ...i, label: "1:1 유튜브 컨설팅", sub: "팀비블 5기 사전신청" } : i)),
+      items: WITH_BIBL.map((i) => (i === CONSULT ? { ...i, label: "1:1 유튜브 컨설팅", sub: "팀비블 5기 신청" } : i)),
     },
     {
       title: "직접 하기",

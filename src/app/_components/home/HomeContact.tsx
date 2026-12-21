@@ -3,7 +3,7 @@
  * 흰 면 버튼은 첫 화면 '분석 시작'과 이것 둘(서로 다른 폴드).
  * 모션 A(소유자 결정 2026-10-17): 두 칸이 화면에 들어올 때 한 번 떠오른다(data-animate="rise").
  * 대행 문의는 결정 1 답 전까지 /studio/consulting(상담 신청).
- * 채널 대행을 숨긴 동안(src/lib/hiddenServices.ts)은 같은 자리를 1:1 컨설팅(팀비블 5기 사전신청) 안내로 바꾼다.
+ * 채널 대행을 숨긴 동안(src/lib/hiddenServices.ts)은 같은 자리를 1:1 컨설팅(팀비블 5기 신청, 결제 화면으로) 안내로 바꾼다.
  */
 import Link from "next/link";
 import ChannelAvatar from "./ChannelAvatar";
@@ -47,15 +47,15 @@ export default function HomeContact() {
             <p className="mt-5 text-body text-fg-2 lg:text-lead">
               {AGENCY_ON
                 ? "여러분의 채널에 맞는 대행 방향을 제안해드립니다."
-                : "팀비블 5기는 2027년 1월 시작합니다. 사전신청하시면 모집이 열릴 때 먼저 안내해드립니다."}
+                : "팀비블 5기 신청을 받고 있습니다. 월 49만원 정기결제로 바로 시작하고, 마이페이지에서 언제든 해지할 수 있습니다."}
             </p>
           </div>
           <div data-animate="rise" className="lg:col-span-4">
             <Link
-              href={AGENCY_ON ? "/studio/consulting" : "/teambibl#reserve"}
+              href={AGENCY_ON ? "/studio/consulting" : "/payment/teambibl"}
               className="inline-flex h-14 items-center justify-center whitespace-nowrap rounded-control bg-accent px-7 text-body font-bold text-accent-ink transition-colors duration-150 hover:bg-accent-hover active:bg-accent-active"
             >
-              {AGENCY_ON ? "채널 대행 문의하기" : "5기 사전신청하기"}
+              {AGENCY_ON ? "채널 대행 문의하기" : "5기 신청하기"}
             </Link>
             <div className="mt-6 flex flex-col items-start border-t border-line pt-4">
               {AGENCY_ON && (

@@ -18,11 +18,11 @@ import { CONSULT_CSS, CONSULT_HTML, CONSULT_JS } from "./consultContent";
 const CHECKOUT_COPY: Array<[string, string]> = [
   [
     '<button type="button" class="btn" data-reserve>5기 사전예약하기 →</button>',
-    `<a href="${CHECKOUT_PATH}" class="btn" data-reserve>팀비블 시작하기 →</a>`,
+    `<a href="${CHECKOUT_PATH}" class="btn" data-reserve>5기 신청하기 →</a>`,
   ],
   [
     '<button type="button" class="btn" data-reserve style="width:100%;justify-content:center">5기 사전예약하기 →</button>',
-    `<a href="${CHECKOUT_PATH}" class="btn" data-reserve style="width:100%;justify-content:center">월 490,000원 결제하기 →</a>`,
+    `<a href="${CHECKOUT_PATH}" class="btn" data-reserve style="width:100%;justify-content:center">5기 신청하기 · 월 490,000원 →</a>`,
   ],
   [
     "5기는 2027년 1월 시작합니다. 사전예약하시면 모집이 열릴 때 먼저 안내해 드립니다.",

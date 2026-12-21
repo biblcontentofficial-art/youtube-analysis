@@ -122,12 +122,12 @@ const PLANS: PlanData[] = [
       { text: "100강 VOD 제공" },
       { text: "매월 비블 오프라인 커뮤니티 초대권" },
     ],
-    cta: "5기 사전예약하기",
+    cta: "5기 신청하기",
     planKey: "business",
     monthlyOnly: true,
-    // 4기 마감(2026-10-21): 결제 대신 컨설팅 페이지의 5기 사전예약 팝업으로. 결제 재개 시 Latpeed 주소로 되돌린다
+    // 2026-12-21 5기 신청: bibllab 자체 정기결제(/payment/teambibl, 월 490,000원). 예전 Latpeed 주소는 아래 주석에만 남김
     // https://www.latpeed.com/memberships/6969983ba5c296323a6eb78c/pay/eLjQa
-    externalUrl: "/teambibl#reserve",
+    externalUrl: "/payment/teambibl",
   },
 ];
 
@@ -325,7 +325,7 @@ export default function PricingCards({
                     <Link href={plan.externalUrl} className={ctaClass}>
                       {plan.cta}
                     </Link>
-                    <p className="mt-2 text-center text-caption text-fg-3">4기 마감 · 5기는 2027년 1월 예정</p>
+                    <p className="mt-2 text-center text-caption text-fg-3">5기 신청 · 매달 자동 결제 · 언제든 해지</p>
                   </>
                 ) : plan.externalUrl ? (
                   <>
