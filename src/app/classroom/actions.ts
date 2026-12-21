@@ -17,7 +17,7 @@ async function authorize(lessonId: unknown): Promise<{ userId: string; courseSlu
   const lesson = await getLessonCourse(lessonId);
   if (!lesson) return null;
   const access = await getCourseAccess(lesson.courseSlug);
-  if (!access.user || !canWatchLesson(access, lesson)) return null;
+  if (!access.user || !canWatchLesson(access)) return null;
   return { userId: access.user.id, courseSlug: lesson.courseSlug };
 }
 

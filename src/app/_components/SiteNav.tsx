@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/ui/logo";
@@ -10,11 +11,16 @@ import NavMenuSheet, { type NavSheetFooter, type NavSheetGroup } from "./NavMenu
 import NavHeightObserver from "./NavHeightObserver";
 import { withoutHiddenServices } from "@/lib/hiddenServices";
 
+// '강의듣기' 안내 창은 멤버가 아닌 회원에게만 그리므로 따로 받는다(다른 방문자의 첫 화면 코드에 넣지 않는다)
+const ClassroomGateDialog = dynamic(() => import("@/app/classroom/_components/ClassroomGateDialog"), { ssr: false });
+
 /**
  * 전역 네비(DESIGN 6.2, 레이아웃 F). 루트 레이아웃의 정적 렌더를 지키려고 경로 분기·현재 위치·로그인 표시는
  * 모두 이 클라이언트 잎에서만 한다(루트 레이아웃 auth()·cookies() 금지).
  *
- * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 자료 다운로드 · 스터디(2026-12-09) │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅
+ * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 자료 다운로드 · 스터디(2026-12-09) · 강의듣기(2026-12-21) │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅
+ * - 강의듣기는 누구에게나 보인다. 팀비블 멤버가 아닌 것이 확인된 로그인 회원이 누르면 이동하지 않고 안내 창(ClassroomGateDialog)을 연다.
+ *   멤버·로그아웃·아직 모름은 그대로 이동(로그인은 미들웨어, 잠김 안내는 강의실 페이지가 맡는다)
  * - 요금제는 오른쪽 끝(사용량 배지·프로필 앞)에 따로 둔다(2026-12-02). 무료로 쓰다 검색 횟수를 다 쓴 사람(한도 초과)에게만 보인다(2026-12-06)
  *   모두 흰 600(현재 위치는 accent). 오른쪽은 홈형 로그인·시작하기, 앱형 남은 횟수 배지 · 아바타
  * - 1280 미만: 56px 한 줄(로고 · 시작하기 또는 아바타 · 메뉴 버튼) + 늘 보이는 메뉴 줄(MobileQuickNav, 2026-12-09) + 전체 높이 메뉴 시트
@@ -62,6 +68,8 @@ const DIY: NavItem[] = [
   { href: "/community", label: "자료 다운로드", match: (p) => under(p, "/community") },
   // 비블 스터디(소유자 요청 2026-12-09): 썸네일 스터디(로그인 회원) · 원고 스터디(유료 회원) 탭 2개
   { href: "/study", label: "콘텐츠 스터디", match: (p) => under(p, "/study") },
+  // 강의듣기(소유자 요청 2026-12-21): 팀비블 VOD 강의실. 열람은 팀비블 멤버만(아래 useClassroomAccess · 강의실 페이지)
+  { href: "/classroom/teambibl", label: "강의듣기", prefetch: false, match: (p) => under(p, "/classroom") },
   { href: "/pricing", label: "요금제", match: (p) => p === "/pricing" },
 ];
 
@@ -73,6 +81,37 @@ const NAV_LINK_STRONG =
   "inline-flex h-9 items-center whitespace-nowrap rounded-control px-3 text-body-sm font-semibold text-fg transition-colors duration-150 hover:text-fg-2 aria-[current=page]:text-accent";
 
 const PRICING = DIY.find((i) => i.href === "/pricing")!;
+const CLASSROOM = DIY.find((i) => i.href === "/classroom/teambibl")!;
+
+type AccessState = { userId: string; allowed: boolean };
+
+/**
+ * 로그인 회원이 강의실(팀비블 VOD)을 열 수 있는지. 로그인했을 때만, 페이지를 열 때 회원마다 한 번 읽는다(GET /api/classroom/access).
+ * true 멤버 · false 멤버 아님 · null 모름(로그아웃·읽는 중·실패). 영상 정보는 받지 않는다.
+ */
+function useClassroomAccess(userId: string | null): boolean | null {
+  const [state, setState] = useState<AccessState | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    fetch("/api/classroom/access", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { allowed?: unknown; loggedIn?: unknown } | null) => {
+        if (!alive || !d || typeof d.allowed !== "boolean" || d.loggedIn === false) return;
+        setState({ userId, allowed: d.allowed });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
+  return userId && state?.userId === userId ? state.allowed : null;
+}
+
+/** 새 탭·새 창으로 여는 클릭(이때는 막지 않는다. 강의실 페이지가 같은 안내를 보여 준다) */
+const opensElsewhere = (e: React.MouseEvent) => e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
 
 /** 스터디 두 탭(시트·모바일 메뉴 줄에서는 따로 보인다. 데스크톱은 '스터디' 하나 → /study 안에서 탭) */
 const STUDY_THUMB: NavItem = { href: "/study", label: "썸네일 스터디", match: (p) => under(p, "/study") && !under(p, "/study/script") };
@@ -122,7 +161,22 @@ function MobileQuickNav({ pathname }: { pathname: string }) {
 
 const SHEET_ID = "site-menu-sheet";
 
-function NavList({ label, items, pathname, strong }: { label: string; items: NavItem[]; pathname: string; strong?: boolean }) {
+/** 메뉴 항목을 눌렀을 때 먼저 부른다. e.preventDefault() 하면 이동하지 않는다 */
+export type NavItemClick = (item: NavItem, e: React.MouseEvent<HTMLAnchorElement>) => void;
+
+function NavList({
+  label,
+  items,
+  pathname,
+  strong,
+  onItemClick,
+}: {
+  label: string;
+  items: NavItem[];
+  pathname: string;
+  strong?: boolean;
+  onItemClick?: NavItemClick;
+}) {
   return (
     <ul className="flex items-center" aria-label={label}>
       {items.map((item) => (
@@ -131,6 +185,7 @@ function NavList({ label, items, pathname, strong }: { label: string; items: Nav
             href={item.href}
             prefetch={item.prefetch}
             aria-current={item.match(pathname) ? "page" : undefined}
+            onClick={onItemClick ? (e) => onItemClick(item, e) : undefined}
             className={`${strong ? NAV_LINK_STRONG : NAV_LINK}${item.glow ? " nav-glow" : ""}`}
           >
             {item.label}
@@ -153,14 +208,31 @@ export default function SiteNav() {
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
+  // 강의듣기: 멤버가 아닌 것이 확인된 로그인 회원이 누르면 이동하지 않고 안내 창(소유자 요청 2026-12-21)
+  const classroomAllowed = useClassroomAccess(user?.id ?? null);
+  const [gateOpen, setGateOpen] = useState(false);
+  const closeGate = useCallback(() => setGateOpen(false), []);
+  const onItemClick = useCallback<NavItemClick>(
+    (item, e) => {
+      if (item.href !== CLASSROOM.href || classroomAllowed !== false || opensElsewhere(e)) return;
+      e.preventDefault();
+      // 창을 닫으면 누른 메뉴로 포커스가 돌아오게 먼저 옮겨 둔다(Safari 는 클릭으로 링크에 포커스를 주지 않는다).
+      // 메뉴 시트에서 누른 경우는 시트가 닫히며 메뉴 버튼으로 옮긴다(NavMenuSheet)
+      e.currentTarget.focus({ preventScroll: true });
+      setGateOpen(true);
+    },
+    [classroomAllowed],
+  );
+
   const closeSheet = useCallback((restoreFocus: boolean) => {
     setOpen(false);
     if (restoreFocus) menuButtonRef.current?.focus();
   }, []);
 
-  // 경로가 바뀌면 시트를 닫는다
+  // 경로가 바뀌면 시트·안내 창을 닫는다
   useEffect(() => {
     setOpen(false);
+    setGateOpen(false);
   }, [pathname]);
 
   // 시트(1280 미만): 컨설팅을 맨 위에 강조, 스터디는 두 탭을 따로(소유자 요청 2026-12-09)
@@ -171,7 +243,7 @@ export default function SiteNav() {
     },
     {
       title: "직접 하기",
-      items: [DIY[0], DIY[1], STUDY_THUMB, STUDY_SCRIPT, ...(showPricing ? [PRICING] : [])],
+      items: [DIY[0], DIY[1], STUDY_THUMB, STUDY_SCRIPT, CLASSROOM, ...(showPricing ? [PRICING] : [])],
     },
   ];
 
@@ -203,7 +275,13 @@ export default function SiteNav() {
           </Link>
 
           <nav aria-label="주 메뉴" className="hidden min-w-0 flex-1 items-center nav:flex">
-            <NavList label="직접 하기" items={DIY.filter((i) => i.href !== "/pricing")} pathname={pathname} strong />
+            <NavList
+              label="직접 하기"
+              items={DIY.filter((i) => i.href !== "/pricing")}
+              pathname={pathname}
+              strong
+              onItemClick={onItemClick}
+            />
             <span aria-hidden="true" className="mx-3 h-4 w-px bg-line" />
             <NavList label="비블과 함께" items={WITH_BIBL} pathname={pathname} strong />
           </nav>
@@ -256,9 +334,13 @@ export default function SiteNav() {
           pathname={pathname}
           footer={sheetFooter}
           kakaoRow={kind === "app"}
+          onItemClick={onItemClick}
         />
       </header>
       <NavHeightObserver targetId="site-header" />
+      {classroomAllowed === false && (
+        <ClassroomGateDialog open={gateOpen} onClose={closeGate} email={user?.email ?? null} />
+      )}
     </>
   );
 }

@@ -1,14 +1,16 @@
 /**
- * /classroom/[slug]/[lessonId] 강의 화면. lessonId 는 강의 번호(1~91).
- * 영상 ID 는 courseAccess 로 권한을 확인한 뒤에만 읽어 플레이어에 넘긴다. 권한이 없으면 잠김 안내만.
+ * /classroom/[slug]/[lessonId] 강의 화면. lessonId 는 강의 번호(1부터).
+ * 팀비블 멤버만(소유자 요청 2026-12-21). 멤버가 아닌 로그인 회원에게는 잠김 안내만 보여 준다
+ * (강의 제목·플레이어·사이드바 없이, 강의 목록은 읽지도 않는다. 없는 강의 번호도 같은 안내라 강의 수가 드러나지 않는다).
+ * 영상 ID 는 courseAccess 로 권한을 확인한 뒤에만 읽어 플레이어에 넘긴다. 로그인 안 했으면 이 주소로 돌아오게 redirect_url.
  * 근거: DESIGN.md 6.26 사이드바 내비 · 6.32 뒤로가기 글자 링크 · 6.18 상태 화면
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { canWatchLesson, getCourseAccess } from "@/lib/courseAccess";
+import { getCourseAccess } from "@/lib/courseAccess";
 import { getCourse, getCurriculum, getLessonVideoId, getProgress, type ProgressRow } from "@/lib/courseDb";
-import { LockedPanel } from "../../_components/AccessGate";
+import { LockedPage, classroomSignInUrl } from "../../_components/AccessGate";
 import { CurriculumNav } from "../../_components/Curriculum";
 import LessonPlayer from "../../_components/LessonPlayer";
 import { formatDuration, lessonNumber } from "../../_components/format";
@@ -36,7 +38,8 @@ export default async function LessonPage({ params }: Props) {
   if (lessonNo === null) notFound();
 
   const access = await getCourseAccess(course.slug);
-  if (!access.user) redirect("/sign-in");
+  if (!access.user) redirect(classroomSignInUrl(`/classroom/${course.slug}/${lessonNo}`));
+  if (!access.allowed) return <LockedPage access={access} />;
 
   const sections = await getCurriculum(course.slug);
   const lessons = sections.flatMap((s) => s.lessons);
@@ -47,14 +50,9 @@ export default async function LessonPage({ params }: Props) {
   const prev = index > 0 ? lessons[index - 1] : null;
   const next = index + 1 < lessons.length ? lessons[index + 1] : null;
 
-  // 권한을 통과한 경우에만 영상 ID 를 읽는다
-  const watch = canWatchLesson(access, lesson);
-  const videoId = watch ? await getLessonVideoId(lesson.id) : null;
-  const progress = access.allowed
-    ? await getProgress(access.user.id, lessons.map((l) => l.id)).catch(() => new Map<string, ProgressRow>())
-    : watch
-      ? await getProgress(access.user.id, [lesson.id]).catch(() => new Map<string, ProgressRow>())
-      : new Map<string, ProgressRow>();
+  // 권한을 통과한 경우에만(위 access.allowed) 영상 ID 를 읽는다
+  const videoId = await getLessonVideoId(lesson.id);
+  const progress = await getProgress(access.user.id, lessons.map((l) => l.id)).catch(() => new Map<string, ProgressRow>());
   const mine = progress.get(lesson.id);
   const listHref = `/classroom/${course.slug}`;
 
@@ -66,7 +64,7 @@ export default async function LessonPage({ params }: Props) {
 
       <div className="mt-2 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="min-w-0">
-          {watch && videoId ? (
+          {videoId ? (
             <LessonPlayer
               key={lesson.id}
               lessonId={lesson.id}
@@ -76,13 +74,11 @@ export default async function LessonPage({ params }: Props) {
               startSec={mine?.lastPositionSec ?? 0}
               completed={!!mine?.completedAt}
             />
-          ) : watch ? (
+          ) : (
             <div className="flex aspect-video w-full flex-col items-start justify-center gap-2 rounded-card border border-line bg-surface p-6 md:p-10">
               <p className="text-ui font-semibold text-fg">이 강의 영상은 준비하고 있습니다</p>
               <p className="text-body-sm text-fg-3">올라오는 대로 이 자리에서 바로 볼 수 있습니다. 다른 강의부터 들어 주세요.</p>
             </div>
-          ) : (
-            <LockedPanel access={access} lessonCount={lessons.length} compact />
           )}
 
           <div className="mt-6 border-t border-line pt-5">
@@ -119,7 +115,7 @@ export default async function LessonPage({ params }: Props) {
             sections={sections}
             progress={progress}
             currentId={lesson.id}
-            canOpen={access.allowed}
+            canOpen
           />
         </aside>
       </div>

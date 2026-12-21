@@ -7,6 +7,7 @@ import Link from "next/link";
 import { getCourseAccess } from "@/lib/courseAccess";
 import { TEAMBIBL_COURSE_SLUG, getCourse, getCurriculum, getProgress, type ProgressRow } from "@/lib/courseDb";
 import { accessSummary, lockedCopy } from "@/app/classroom/_components/AccessGate";
+import { CLASSROOM_GATE } from "@/app/classroom/_components/gateCopy";
 
 export interface MyCourse {
   slug: string;
@@ -27,14 +28,15 @@ export async function loadMyCourse(): Promise<MyCourse | null> {
     if (!access.allowed && !access.enrollment && !access.membership) return null;
     const course = await getCourse(TEAMBIBL_COURSE_SLUG);
     if (!course || !course.published) return null;
-    const lessons = (await getCurriculum(course.slug)).flatMap((s) => s.lessons);
+    // 강의 목록은 볼 수 있는 회원에게만 읽는다(닫힌 회원에게는 진도·강의 수를 보여 주지 않는다)
+    const lessons = access.allowed ? (await getCurriculum(course.slug)).flatMap((s) => s.lessons) : [];
     const progress = access.allowed ? await getProgress(access.user.id, lessons.map((l) => l.id)) : new Map<string, ProgressRow>();
     const done = lessons.filter((l) => progress.get(l.id)?.completedAt).length;
     return {
       slug: course.slug,
       title: course.title,
       allowed: access.allowed,
-      note: access.allowed ? (accessSummary(access) ?? "") : lockedCopy(access, lessons.length).title,
+      note: access.allowed ? (accessSummary(access) ?? "") : lockedCopy(access).title,
       done,
       total: lessons.length,
     };
@@ -75,8 +77,8 @@ export function MyCourseCard({ course }: { course: MyCourse }) {
             강의실로 가기 <span aria-hidden="true">→</span>
           </Link>
         ) : (
-          <Link href="/teambibl" className={TEXT_LINK}>
-            팀비블 안내 보기 <span aria-hidden="true">→</span>
+          <Link href={CLASSROOM_GATE.ctaHref} prefetch={false} className={TEXT_LINK}>
+            {CLASSROOM_GATE.ctaLabel} <span aria-hidden="true">→</span>
           </Link>
         )}
       </div>

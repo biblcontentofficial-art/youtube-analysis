@@ -1,6 +1,7 @@
 /**
  * /classroom/[slug] 강의 목록: 주차별 강의·진도·이어서 보기.
- * 권한이 없으면 잠김 안내 + 커리큘럼 제목만(영상 ID·썸네일은 내려보내지 않는다).
+ * 팀비블 멤버만(소유자 요청 2026-12-21). 멤버가 아닌 로그인 회원에게는 잠김 안내만 보여 준다(강의 목록·강의 제목은 읽지도 않는다).
+ * 로그인 안 했으면 로그인 뒤 이 주소로 돌아오게 redirect_url 을 붙여 보낸다.
  * 근거: DESIGN.md 6.4 섹션 헤더 · 6.7 앱 카드 · 6.23 진도 막대(채움 chart-1, 완료는 글자) · 6.20 빈 상태
  */
 import type { Metadata } from "next";
@@ -10,7 +11,7 @@ import { getCourseAccess } from "@/lib/courseAccess";
 import { getCourse, getCurriculum, getProgress, type LessonMeta, type ProgressRow } from "@/lib/courseDb";
 import { SectionHeader } from "@/components/ui/section-header";
 import { buttonClass } from "@/components/ui/button";
-import { LockedPanel, accessSummary } from "../_components/AccessGate";
+import { LockedPage, accessSummary, classroomSignInUrl } from "../_components/AccessGate";
 import { CurriculumList } from "../_components/Curriculum";
 import { formatTotal, lessonNumber } from "../_components/format";
 
@@ -42,17 +43,16 @@ export default async function ClassroomCoursePage({ params }: Props) {
   if (!course || !course.published) notFound();
 
   const access = await getCourseAccess(course.slug);
-  if (!access.user) redirect("/sign-in");
+  if (!access.user) redirect(classroomSignInUrl(`/classroom/${course.slug}`));
+  if (!access.allowed) return <LockedPage access={access} />;
 
   const sections = await getCurriculum(course.slug);
   const lessons = sections.flatMap((s) => s.lessons);
   const totalSec = lessons.reduce((acc, l) => acc + (l.durationSec ?? 0), 0);
-  const progress = access.allowed
-    ? await getProgress(access.user.id, lessons.map((l) => l.id)).catch(() => new Map<string, ProgressRow>())
-    : new Map<string, ProgressRow>();
+  const progress = await getProgress(access.user.id, lessons.map((l) => l.id)).catch(() => new Map<string, ProgressRow>());
   const done = lessons.filter((l) => progress.get(l.id)?.completedAt).length;
   const pct = lessons.length ? Math.round((done / lessons.length) * 100) : 0;
-  const resume = access.allowed ? pickResume(lessons, progress) : null;
+  const resume = pickResume(lessons, progress);
   const summary = accessSummary(access);
 
   return (
@@ -67,47 +67,43 @@ export default async function ClassroomCoursePage({ params }: Props) {
         )}
 
         <div className="mt-8">
-          {access.allowed ? (
-            <section aria-labelledby="classroom-progress" className="rounded-card border border-line bg-surface p-5 md:p-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h2 id="classroom-progress" className="text-body-sm font-semibold text-fg-2">
-                  진도
-                </h2>
-                {summary && <p className="text-caption text-fg-3">{summary}</p>}
+          <section aria-labelledby="classroom-progress" className="rounded-card border border-line bg-surface p-5 md:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h2 id="classroom-progress" className="text-body-sm font-semibold text-fg-2">
+                진도
+              </h2>
+              {summary && <p className="text-caption text-fg-3">{summary}</p>}
+            </div>
+            <p className="tnum mt-3 text-h4 font-extrabold text-fg">
+              {done} / {lessons.length}강 완료
+            </p>
+            <div
+              role="progressbar"
+              aria-label="강의 진도"
+              aria-valuemin={0}
+              aria-valuemax={lessons.length}
+              aria-valuenow={done}
+              className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-3"
+            >
+              <div className="h-full bg-chart-1" style={{ width: `${pct}%` }} />
+            </div>
+            {resume && (
+              <div className="mt-5 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="min-w-0 text-body-sm text-fg-2">
+                  <span className="text-fg-3">{resume.started ? "이어서 볼 강의" : "첫 강의"}</span>{" "}
+                  <span className="tnum font-semibold text-fg">{lessonNumber(resume.lesson.lessonNo)}</span>{" "}
+                  {resume.lesson.title}
+                </p>
+                <Link
+                  href={`/classroom/${course.slug}/${resume.lesson.lessonNo}`}
+                  prefetch={false}
+                  className={buttonClass({ variant: "primary" })}
+                >
+                  {resume.started ? "이어서 보기" : "처음부터 보기"}
+                </Link>
               </div>
-              <p className="tnum mt-3 text-h4 font-extrabold text-fg">
-                {done} / {lessons.length}강 완료
-              </p>
-              <div
-                role="progressbar"
-                aria-label="강의 진도"
-                aria-valuemin={0}
-                aria-valuemax={lessons.length}
-                aria-valuenow={done}
-                className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-3"
-              >
-                <div className="h-full bg-chart-1" style={{ width: `${pct}%` }} />
-              </div>
-              {resume && (
-                <div className="mt-5 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="min-w-0 text-body-sm text-fg-2">
-                    <span className="text-fg-3">{resume.started ? "이어서 볼 강의" : "첫 강의"}</span>{" "}
-                    <span className="tnum font-semibold text-fg">{lessonNumber(resume.lesson.lessonNo)}</span>{" "}
-                    {resume.lesson.title}
-                  </p>
-                  <Link
-                    href={`/classroom/${course.slug}/${resume.lesson.lessonNo}`}
-                    prefetch={false}
-                    className={buttonClass({ variant: "primary" })}
-                  >
-                    {resume.started ? "이어서 보기" : "처음부터 보기"}
-                  </Link>
-                </div>
-              )}
-            </section>
-          ) : (
-            <LockedPanel access={access} lessonCount={lessons.length} />
-          )}
+            )}
+          </section>
         </div>
 
         <div className="mt-12">
@@ -117,7 +113,7 @@ export default async function ClassroomCoursePage({ params }: Props) {
               <p className="text-body-sm text-fg-3">곧 주차별 강의가 여기에 올라옵니다.</p>
             </div>
           ) : (
-            <CurriculumList slug={course.slug} sections={sections} progress={progress} canOpen={access.allowed} />
+            <CurriculumList slug={course.slug} sections={sections} progress={progress} canOpen />
           )}
         </div>
       </div>

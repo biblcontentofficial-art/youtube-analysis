@@ -178,8 +178,10 @@ export const getCourseAccess = cache(async (courseSlug: string): Promise<CourseA
   return { user, isAdmin: admin, allowed: via !== null, via, enrollment, membership };
 });
 
-/** 이 강의를 재생해도 되는지: 권한이 있거나 미리보기 강의(로그인 필요) */
-export function canWatchLesson(access: CourseAccess, lesson: { isPreview: boolean }): boolean {
-  if (!access.user) return false;
-  return access.allowed || lesson.isPreview;
+/**
+ * 이 강의를 재생·진도 저장해도 되는지. 팀비블 멤버만(소유자 요청 2026-12-21: 강의실은 멤버만),
+ * 그래서 미리보기 강의(course_lessons.is_preview)도 멤버가 아니면 열지 않는다.
+ */
+export function canWatchLesson(access: CourseAccess): boolean {
+  return !!access.user && access.allowed;
 }

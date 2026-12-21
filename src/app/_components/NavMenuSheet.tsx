@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import type { NavItem } from "./SiteNav";
+import type { NavItem, NavItemClick } from "./SiteNav";
 
 export type NavSheetGroup = { title: string; items: NavItem[] };
 
@@ -32,6 +32,7 @@ export default function NavMenuSheet({
   pathname,
   footer,
   kakaoRow,
+  onItemClick,
 }: {
   id: string;
   open: boolean;
@@ -43,6 +44,8 @@ export default function NavMenuSheet({
   footer: NavSheetFooter;
   /** 마지막 묶음 끝에 '카카오톡 문의' 행(앱형 시트) */
   kakaoRow?: boolean;
+  /** 항목을 눌렀을 때 먼저 부른다(강의듣기 안내 창). 이동을 막았으면 시트를 닫고 메뉴 버튼으로 포커스를 돌린다 */
+  onItemClick?: NavItemClick;
 }) {
   const sheetRef = useRef<HTMLDivElement>(null);
 
@@ -123,7 +126,10 @@ export default function NavMenuSheet({
                     href={item.href}
                     prefetch={item.prefetch}
                     aria-current={item.match(pathname) ? "page" : undefined}
-                    onClick={() => onClose(false)}
+                    onClick={(e) => {
+                      onItemClick?.(item, e);
+                      onClose(e.defaultPrevented);
+                    }}
                     className={item.glow ? ROW_GLOW : ROW}
                   >
                     {item.sub ? (
