@@ -16,8 +16,8 @@ import { TEAMBIBL_MONTHLY_AMOUNT, TEAMBIBL_PLAN, checkoutBlocked } from "@/lib/t
 import {
   activateAfterFirstCharge,
   chargeToss,
-  getMembership,
   hasSuccessfulPayment,
+  loadMembership,
   tossIssueBillingKey,
 } from "@/lib/teambiblBilling";
 
@@ -41,8 +41,10 @@ export async function GET(req: NextRequest) {
   // 같은 주소를 새로 고쳐 다시 들어온 경우: 이미 결제·저장됐으면 완료 화면으로
   if (await hasSuccessfulPayment(orderId)) return go(req, "/payment/teambibl/done");
 
-  const existing = await getMembership(userId);
-  if (checkoutBlocked(existing)) return go(req, "/payment/teambibl?error=already");
+  // 멤버십 표를 못 읽으면(SQL 미실행 등) 청구하지 않는다
+  const state = await loadMembership(userId);
+  if (!state.ok) return go(req, "/payment/teambibl?error=unavailable");
+  if (checkoutBlocked(state.row)) return go(req, "/payment/teambibl?error=already");
 
   const issued = await tossIssueBillingKey(authKey, customerKey).catch((e) => ({ ok: false as const, raw: { message: String(e) } }));
   if (!issued.ok) {

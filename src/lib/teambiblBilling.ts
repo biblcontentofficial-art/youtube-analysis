@@ -179,12 +179,27 @@ async function cancelPortone(paymentId: string, reason: string, amount: number):
 // 멤버십 읽기·쓰기
 // ─────────────────────────────────────────────────────────────
 
-export async function getMembership(userId: string): Promise<MembershipRow | null> {
+/**
+ * 멤버십 읽기. ok=false 면 DB 가 없거나 표·열이 없는 것(teambibl_membership.sql 미실행) → 결제를 받지 않는다
+ * (돈만 빠져나가고 멤버십이 저장되지 않는 일을 막는다). ok=true 이고 row=null 이면 아직 멤버십이 없는 회원.
+ */
+export async function loadMembership(userId: string): Promise<{ ok: boolean; row: MembershipRow | null }> {
   const db = getSupabase();
-  if (!db) return null;
-  const { data, error } = await db.from("teambibl_memberships").select(MEMBERSHIP_COLUMNS).eq("user_id", userId).maybeSingle();
-  if (error || !data) return null;
-  return data as MembershipRow;
+  if (!db) return { ok: false, row: null };
+  const { data, error } = await db
+    .from("teambibl_memberships")
+    .select(`${MEMBERSHIP_COLUMNS},updated_at`)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) {
+    console.error("[teambibl] 멤버십 표 읽기 실패:", error.code, error.message);
+    return { ok: false, row: null };
+  }
+  return { ok: true, row: (data as MembershipRow | null) ?? null };
+}
+
+export async function getMembership(userId: string): Promise<MembershipRow | null> {
+  return (await loadMembership(userId)).row;
 }
 
 /** 이 주문번호로 이미 성공한 결제가 있는지(새로 고침·두 번 누름으로 두 번 저장하지 않게) */
@@ -540,6 +555,13 @@ async function renewOne(db: Db, m: MembershipRow, now: Date, email: string, name
 export async function runTeambiblBilling(db: Db, now: Date = new Date()): Promise<TeambiblCronSummary> {
   const nowIso = now.toISOString();
   const problems: string[] = [];
+
+  // 표가 아직 없으면(SQL 실행 전, 팀비블 결제를 열기 전) 조용히 건너뛴다. 열이 빠진 반쯤 된 상태는 아래에서 메일로 알린다
+  const probe = await db.from("teambibl_memberships").select("user_id").limit(1);
+  if (probe.error && (probe.error.code === "42P01" || probe.error.code === "PGRST205")) {
+    console.warn("[cron/billing] teambibl_memberships 표 없음, 팀비블 결제 건너뜀");
+    return { ended: 0, results: [], mailLines: [] };
+  }
 
   // 1
   const { data: ended, error: endErr } = await db

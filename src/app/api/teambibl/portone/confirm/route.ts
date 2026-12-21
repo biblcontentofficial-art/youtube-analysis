@@ -15,7 +15,7 @@ import {
   TEAMBIBL_PORTONE_ORDER_PREFIX,
   checkoutBlocked,
 } from "@/lib/teambibl";
-import { activateAfterFirstCharge, chargePortone, getMembership } from "@/lib/teambiblBilling";
+import { activateAfterFirstCharge, chargePortone, loadMembership } from "@/lib/teambiblBilling";
 
 export const dynamic = "force-dynamic";
 
@@ -39,8 +39,10 @@ export async function POST(req: NextRequest) {
   const billingKey = str(body.billingKey, 300);
   if (!billingKey) return NextResponse.json({ message: "카드 등록 정보가 없습니다" }, { status: 400 });
 
-  const existing = await getMembership(userId);
-  const blocked = checkoutBlocked(existing);
+  // 멤버십 표를 못 읽으면(SQL 미실행 등) 청구하지 않는다
+  const state = await loadMembership(userId);
+  if (!state.ok) return NextResponse.json({ message: "지금은 결제를 받을 수 없습니다. 잠시 뒤 다시 시도해 주세요." }, { status: 503 });
+  const blocked = checkoutBlocked(state.row);
   if (blocked) {
     return NextResponse.json(
       { message: blocked === "active" ? "이미 팀비블 멤버십을 이용하고 있습니다" : "해지한 멤버십의 이용 기간이 남아 있습니다. 마이페이지에서 해지를 취소해 주세요" },

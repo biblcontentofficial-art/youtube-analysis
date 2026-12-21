@@ -19,7 +19,7 @@ import {
   monthlyDayLabel,
   won,
 } from "@/lib/teambibl";
-import { getMembership } from "@/lib/teambiblBilling";
+import { loadMembership } from "@/lib/teambiblBilling";
 import TeambiblCheckout from "./_components/TeambiblCheckout";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +33,7 @@ const ERRORS: Record<string, string> = {
   billing: "카드 등록을 마치지 못했습니다. 다시 시도해 주세요.",
   payment: "결제가 되지 않았습니다. 카드 한도와 유효기간을 확인하고 다시 시도해 주세요.",
   already: "이미 팀비블 멤버십을 이용하고 있습니다.",
+  unavailable: "지금은 결제를 받을 수 없습니다. 잠시 뒤 다시 시도해 주세요.",
   saved: "결제는 됐는데 멤버십을 여는 데 시간이 걸리고 있습니다. 비블이 확인하고 바로 열어 드리니 다시 결제하지 말고 기다려 주세요.",
 };
 
@@ -42,7 +43,8 @@ export default async function TeambiblPaymentPage({ searchParams }: { searchPara
   const { userId } = await auth();
   if (!userId) redirect(`/sign-in?redirect_url=${encodeURIComponent("/payment/teambibl")}`);
 
-  const [user, membership] = await Promise.all([currentUser(), getMembership(userId)]);
+  const [user, state] = await Promise.all([currentUser(), loadMembership(userId)]);
+  const membership = state.row;
   const blocked = checkoutBlocked(membership);
   const errorMsg = searchParams.error ? ERRORS[searchParams.error] ?? null : null;
 
@@ -88,7 +90,14 @@ export default async function TeambiblPaymentPage({ searchParams }: { searchPara
           </div>
         )}
 
-        {blocked === "active" ? (
+        {!state.ok ? (
+          <div className={CARD}>
+            <h1 className="text-ui font-semibold text-fg">결제를 준비하고 있습니다</h1>
+            <p className="mt-2 text-body-sm text-fg-3">
+              지금은 멤버십 결제를 받을 수 없습니다. 잠시 뒤 다시 열어 주시고, 급하면 비블 카카오톡 채널로 문의해 주세요.
+            </p>
+          </div>
+        ) : blocked === "active" ? (
           <div className={CARD}>
             <h1 className="text-ui font-semibold text-fg">이미 팀비블 멤버십을 이용하고 있습니다</h1>
             <p className="mt-2 text-body-sm text-fg-3">
