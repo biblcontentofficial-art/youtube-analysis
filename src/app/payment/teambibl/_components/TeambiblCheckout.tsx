@@ -1,47 +1,110 @@
 "use client";
 
 /**
- * 팀비블 멤버십 결제수단 고르기(정기결제 안내 + 동의 + 카드 등록 버튼).
- * - 토스: 사이트 요금제와 같은 카드 등록 화면(/api/toss/billing/page?plan=teambibl)으로 간다. 금액·이름은 서버가 정한다.
- * - 신용·체크카드(포트원): 포트원 창에서 카드를 등록하고 빌링키만 서버(/api/teambibl/portone/confirm)로 보낸다.
- *   서버가 490,000원을 청구한다(여기서 보내는 금액은 없다. displayAmount 는 포트원 창에 보여 주는 값).
- * 정기결제 고지(금액·주기·해지·환불)는 결제 버튼 바로 위에 두고, 동의해야 버튼이 동작한다.
- * 근거: DESIGN.md 6.5 버튼 · 6.9 입력 · 6.13 상태 메시지 (결제 화면 /payment 와 같은 틀)
+ * 팀비블 멤버십 결제 카드의 아래 두 구역(결제수단 · 정기결제 안내 + 동의 + 결제 버튼). 토스 결제위젯 톤(tossUi.ts).
+ * - 토스페이먼츠(기본): 카드 등록 화면(/api/toss/billing/page?plan=teambibl)으로 간다. 금액·이름·돌아갈 주소는 서버가 정한다.
+ *   토스 자동결제 상점은 국내 카드사 9곳(국민·하나·BC·신한·삼성·현대·롯데·농협·우리)이 모두 승인, 해외 카드는 받지 않는다(2026-12-21 상점관리자 확인).
+ * - 포트원 카드: 토스 키가 없을 때, 또는 주소에 ?cardpg= 를 붙여 시험할 때만 보인다(토스가 국내 카드를 모두 받아 두 버튼이 같은 일을 했다).
+ *   포트원 창에서 카드를 등록하고 빌링키만 서버(/api/teambibl/portone/confirm)로 보낸다. 서버가 490,000원을 청구한다
+ *   (여기서 보내는 금액은 없다. displayAmount 는 포트원 창에 보여 주는 값).
+ * 정기결제 고지(금액·결제일·해지·환불)는 결제 버튼 바로 위에 두고, 동의해야 버튼이 동작한다.
  */
-import { useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { buttonClass, cx } from "@/components/ui/button";
-import { inputClass, Label } from "@/components/ui/field";
-import { WarningIcon } from "@/components/ui/icons";
+import { cx } from "@/components/ui/button";
+import { CheckIcon, InfoIcon, WarningIcon } from "@/components/ui/icons";
+import { copyUrl, detectInAppBrowser, openInChrome, type InAppInfo } from "@/lib/inAppBrowser";
 import { TEAMBIBL_MONTHLY_AMOUNT, TEAMBIBL_ORDER_NAME, won } from "@/lib/teambibl";
+import {
+  TOSS_ALERT_ERROR,
+  TOSS_ALERT_INFO,
+  TOSS_BAND,
+  TOSS_BTN,
+  TOSS_H2,
+  TOSS_INPUT,
+  TOSS_LINK,
+  TOSS_SECTION,
+} from "./tossUi";
 
-type Method = "toss" | "card";
+export type CheckoutMethod = "toss" | "card" | null;
 
 interface Props {
   userId: string;
   userEmail: string;
   userName: string;
+  /** 서버가 정한 결제수단(토스 키·포트원 설정·?cardpg=) */
+  method: CheckoutMethod;
+  /** 토스 테스트 키(test_)면 '테스트 환경' 표시 */
+  isTest: boolean;
   /** '매달 21일' */
   dayLabel: string;
-  /** 지금 결제하면 첫 이용 기간이 끝나는 날 '2027년 1월 21일' */
+  /** 결제일이 29~31일이면 '그 달에 없으면 말일'을 붙인다 */
+  dayMayShift: boolean;
+  /** 지금 결제하면 첫 이용 기간이 끝나는 날(= 다음 결제일) '2027년 1월 21일' */
   firstPeriodEnd: string;
 }
 
-export default function TeambiblCheckout({ userId, userEmail, userName, dayLabel, firstPeriodEnd }: Props) {
+function NoticeRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[4.5rem_1fr] gap-3">
+      <dt className="text-toss-ink-3">{label}</dt>
+      <dd className="text-toss-ink">{children}</dd>
+    </div>
+  );
+}
+
+/** 카카오톡·인스타그램 같은 앱 안 브라우저면 카드 앱 인증이 막힐 수 있어 바깥 브라우저로 여는 길을 알려 준다 */
+function InAppHint() {
+  const [info, setInfo] = useState<InAppInfo | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const d = detectInAppBrowser();
+    if (d.isInApp) setInfo(d);
+  }, []);
+  if (!info) return null;
+  const browser = info.isAndroid ? "Chrome" : "Safari";
+  return (
+    <div className={cx(TOSS_ALERT_INFO, "mt-4")}>
+      <InfoIcon size={16} className="mt-1" />
+      <div className="min-w-0 flex-1">
+        <p>
+          {info.appName} 안에서 열었습니다. 카드 앱 인증으로 넘어가지 않으면 {browser}에서 열어 결제해 주세요.
+        </p>
+        <button
+          type="button"
+          onClick={async () => {
+            if (info.isAndroid) openInChrome(window.location.href);
+            else setCopied(await copyUrl());
+          }}
+          className="mt-1 inline-flex min-h-11 items-center font-semibold text-toss-blue-active"
+        >
+          {info.isAndroid ? "Chrome으로 열기" : copied ? "주소를 복사했습니다. Safari 주소창에 붙여 넣어 주세요" : "주소 복사하기"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function TeambiblCheckout({ userId, userEmail, userName, method, isTest, dayLabel, dayMayShift, firstPeriodEnd }: Props) {
   const consentId = useId();
   const [agreed, setAgreed] = useState(false);
   const [needAgree, setNeedAgree] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [loading, setLoading] = useState<Method | null>(null);
+  const [loading, setLoading] = useState(false);
   const [name, setName] = useState(userName);
   const [phone, setPhone] = useState("");
   const [formError, setFormError] = useState("");
   const [payError, setPayError] = useState("");
 
-  const tossKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? "";
-  const tossEnabled = !!tossKey;
-  const cardEnabled = !!process.env.NEXT_PUBLIC_PORTONE_STORE_ID;
-  const isTest = tossKey.startsWith("test_");
+  // 토스 화면으로 갔다가 뒤로 가기로 돌아오면(페이지가 그대로 복원되면) 누름 상태를 푼다
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setLoading(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
+  const amount = won(TEAMBIBL_MONTHLY_AMOUNT);
 
   function requireAgree(): boolean {
     if (agreed) return true;
@@ -51,20 +114,18 @@ export default function TeambiblCheckout({ userId, userEmail, userName, dayLabel
   }
 
   function goToss() {
-    if (loading || !tossEnabled || !requireAgree()) return;
-    setLoading("toss");
+    setLoading(true);
     window.location.href = "/api/toss/billing/page?plan=teambibl";
   }
 
   async function payCard() {
-    if (loading || !requireAgree()) return;
     if (!name.trim() || !phone.trim()) {
       setFormError("이름과 휴대폰 번호를 넣어 주세요.");
       return;
     }
     setFormError("");
     setPayError("");
-    setLoading("card");
+    setLoading(true);
     try {
       const storeId = process.env.NEXT_PUBLIC_PORTONE_STORE_ID;
       const cardPg = new URLSearchParams(window.location.search).get("cardpg");
@@ -75,7 +136,8 @@ export default function TeambiblCheckout({ userId, userEmail, userName, dayLabel
             ? process.env.NEXT_PUBLIC_PORTONE_DANAL_CHANNEL_KEY
             : process.env.NEXT_PUBLIC_PORTONE_INICIS_CHANNEL_KEY;
       if (!storeId || !channelKey) {
-        setPayError("카드 결제 설정이 아직 없습니다. 토스페이먼츠로 결제해 주세요.");
+        setPayError("카드 결제 설정이 아직 없습니다. 잠시 뒤 다시 시도해 주세요.");
+        setLoading(false);
         return;
       }
       const { requestIssueBillingKey } = await import("@portone/browser-sdk/v2");
@@ -92,12 +154,14 @@ export default function TeambiblCheckout({ userId, userEmail, userName, dayLabel
       } as Parameters<typeof requestIssueBillingKey>[0]);
       if (!res || "code" in res) {
         const err = res as { message?: string } | undefined;
-        setPayError(err?.message || "카드 등록을 마치지 못했습니다.");
+        setPayError(err?.message ? `카드 등록을 마치지 못했습니다. (${err.message})` : "카드 등록을 마치지 못했습니다. 결제되지 않았습니다.");
+        setLoading(false);
         return;
       }
       const billingKey = (res as { billingKey?: string }).billingKey;
       if (!billingKey) {
-        setPayError("카드 등록 정보를 받지 못했습니다. 다시 시도해 주세요.");
+        setPayError("카드 등록 정보를 받지 못했습니다. 결제되지 않았으니 다시 시도해 주세요.");
+        setLoading(false);
         return;
       }
       const confirm = await fetch("/api/teambibl/portone/confirm", {
@@ -107,71 +171,123 @@ export default function TeambiblCheckout({ userId, userEmail, userName, dayLabel
       });
       const body = (await confirm.json().catch(() => ({}))) as { message?: string; next?: string };
       if (!confirm.ok) {
-        setPayError(body.message || "결제에 실패했습니다.");
+        setPayError(body.message || "결제되지 않았습니다. 다시 시도해 주세요.");
+        setLoading(false);
         return;
       }
+      // 성공·확인 중 모두 서버가 정한 화면으로(완료 화면 또는 결제 화면의 '확인 중')
       window.location.href = body.next || "/payment/teambibl/done";
     } catch (e) {
       console.error("[teambibl] 카드 결제 오류:", e);
-      setPayError("카드 결제 중 오류가 났습니다. 잠시 뒤 다시 시도해 주세요.");
-    } finally {
-      setLoading(null);
+      // 서버까지 갔는지 모르니 결제 화면을 다시 열어 상태를 확인하게 한다(결제됐으면 '확인 중'·이용 중으로 보인다)
+      setPayError("결제 중 연결이 끊겼습니다. 이 화면을 새로 고쳐 결제 상태를 먼저 확인해 주세요.");
+      setLoading(false);
     }
   }
 
-  const methodButton = (enabled: boolean, active: boolean) =>
-    cx(
-      "flex min-h-[68px] w-full items-center gap-3.5 rounded-control border px-4 py-3.5 text-left transition-colors duration-150",
-      active
-        ? "border-accent bg-surface-2"
-        : enabled
-          ? "border-line-strong bg-surface hover:border-line-hover hover:bg-surface-2"
-          : "border-line bg-surface",
-      loading ? "cursor-wait" : !enabled && "cursor-not-allowed",
-    );
+  function onPay() {
+    if (loading || !method || !requireAgree()) return;
+    if (method === "toss") goToss();
+    else void payCard();
+  }
 
   return (
-    <div>
-      {isTest && (
-        <p className="mb-4 flex items-center gap-2 rounded-card border border-caution/55 px-4 py-3 text-body-sm text-caution">
-          <WarningIcon size={16} className="shrink-0" />
-          테스트 환경입니다. 실제로 결제되지 않습니다.
-        </p>
-      )}
+    <>
+      {/* 결제수단 */}
+      <section aria-labelledby="tb-method" className={TOSS_SECTION}>
+        <h2 id="tb-method" className={TOSS_H2}>
+          결제수단
+        </h2>
+        {method ? (
+          <div className="mt-4 flex items-center gap-3.5 rounded-2xl border-2 border-toss-blue px-4 py-4">
+            <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-toss-blue text-toss-white">
+              <CheckIcon size={16} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-ui font-bold text-toss-ink">{method === "toss" ? "토스페이먼츠" : "신용·체크카드"}</span>
+              <span className="mt-0.5 block text-caption text-toss-ink-3">
+                {method === "toss" ? "국내 신용·체크카드 자동결제 · 해외 카드 제외" : "포트원 카드 자동결제"}
+              </span>
+            </span>
+          </div>
+        ) : (
+          <p className={cx(TOSS_ALERT_INFO, "mt-4")}>
+            <InfoIcon size={16} className="mt-1" />
+            <span>지금은 결제를 받을 수 없습니다. 잠시 뒤 다시 열어 주세요.</span>
+          </p>
+        )}
+
+        {method === "card" && (
+          <div className="mt-4 space-y-3">
+            <div>
+              <label htmlFor="tb-name" className="mb-1.5 block text-caption font-semibold text-toss-ink-2">
+                이름
+              </label>
+              <input id="tb-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={TOSS_INPUT} />
+            </div>
+            <div>
+              <label htmlFor="tb-phone" className="mb-1.5 block text-caption font-semibold text-toss-ink-2">
+                휴대폰 번호
+              </label>
+              <input
+                id="tb-phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="numeric"
+                placeholder="01012345678"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className={TOSS_INPUT}
+              />
+            </div>
+            {formError && (
+              <p role="alert" className="text-caption text-toss-red">
+                {formError}
+              </p>
+            )}
+          </div>
+        )}
+
+        {isTest && method === "toss" && (
+          <p className="mt-3 inline-flex items-center rounded-lg bg-toss-bg px-2.5 py-1 text-caption font-semibold text-toss-ink-2">
+            테스트 환경 · 실제로 결제되지 않습니다
+          </p>
+        )}
+        <InAppHint />
+      </section>
+
+      <div aria-hidden="true" className={TOSS_BAND} />
 
       {/* 정기결제 고지: 결제 버튼 바로 위 */}
-      <section aria-labelledby="tb-notice-title" className="rounded-control border border-line bg-surface-2 p-4">
-        <h2 id="tb-notice-title" className="text-ui font-semibold text-fg">
+      <section aria-labelledby="tb-notice" className={TOSS_SECTION}>
+        <h2 id="tb-notice" className={TOSS_H2}>
           정기결제 안내
         </h2>
-        <dl className="mt-3 space-y-2 text-body-sm">
-          <div className="flex gap-3">
-            <dt className="w-14 shrink-0 text-fg-3">금액</dt>
-            <dd className="tnum text-fg-1">월 {won(TEAMBIBL_MONTHLY_AMOUNT)} (부가세 포함)</dd>
-          </div>
-          <div className="flex gap-3">
-            <dt className="w-14 shrink-0 text-fg-3">결제일</dt>
-            <dd className="text-fg-1">
-              오늘 첫 결제, 그 뒤 {dayLabel} 자동 결제 (그 달에 같은 날이 없으면 말일)
-            </dd>
-          </div>
-          <div className="flex gap-3">
-            <dt className="w-14 shrink-0 text-fg-3">해지</dt>
-            <dd className="text-fg-1">
-              마이페이지 &gt; 팀비블 멤버십에서 언제든 할 수 있습니다. 해지하면 다음 결제부터 청구되지 않고, 이번 이용 기간({firstPeriodEnd}까지)은 그대로 이용합니다.
-            </dd>
-          </div>
-          <div className="flex gap-3">
-            <dt className="w-14 shrink-0 text-fg-3">환불</dt>
-            <dd className="text-fg-1">
-              결제 후 7일 안에 컨설팅과 VOD를 이용하지 않았으면 전액 환불합니다. 그 밖에는 진행한 1:1 컨설팅 회차만큼 빼고 돌려드립니다.{" "}
-              <Link href="/refund#teambibl" target="_blank" className="text-fg underline underline-offset-2 hover:text-fg-2">
-                환불정책 보기
-              </Link>
-            </dd>
-          </div>
+        <dl className="mt-4 space-y-3 text-body-sm">
+          <NoticeRow label="금액">
+            <span className="tnum">월 {amount} (부가세 포함)</span>
+          </NoticeRow>
+          <NoticeRow label="결제일">
+            오늘 첫 결제, 그 뒤 {dayLabel} 자동 결제
+            {dayMayShift && " (그 달에 같은 날이 없으면 말일)"}
+            <span className="tnum mt-0.5 block text-toss-ink-3">다음 결제 {firstPeriodEnd}</span>
+          </NoticeRow>
+          <NoticeRow label="해지">
+            마이페이지 &gt; 팀비블 멤버십에서 언제든 할 수 있습니다. 해지하면 다음 결제부터 청구되지 않고, 이미 결제한 기간({firstPeriodEnd}까지)은 그대로
+            이용합니다.
+          </NoticeRow>
+          <NoticeRow label="환불">
+            결제 후 7일 안에 컨설팅과 VOD를 이용하지 않았으면 전액 환불합니다. 그 밖에는 진행한 1:1 컨설팅 회차만큼 빼고 돌려드립니다.{" "}
+            <Link href="/refund#teambibl" target="_blank" className={TOSS_LINK}>
+              환불정책 보기
+            </Link>
+          </NoticeRow>
         </dl>
-        <label htmlFor={consentId} className="mt-4 flex min-h-11 cursor-pointer select-none items-center gap-3 border-t border-line pt-3">
+
+        <label
+          htmlFor={consentId}
+          className="mt-5 flex min-h-14 cursor-pointer select-none items-center gap-3 rounded-2xl bg-toss-fill px-4 py-3"
+        >
           <input
             id={consentId}
             type="checkbox"
@@ -181,117 +297,45 @@ export default function TeambiblCheckout({ userId, userEmail, userName, dayLabel
               if (e.target.checked) setNeedAgree(false);
             }}
             aria-describedby={needAgree ? `${consentId}-err` : undefined}
-            className="chk"
+            className="toss-chk"
           />
-          <span className="text-body-sm font-medium text-fg">위 내용을 확인했고, 매달 자동 결제에 동의합니다</span>
+          <span className="text-ui font-semibold text-toss-ink">
+            위 내용을 확인했고, 매달 자동 결제에 동의합니다 <span className="font-medium text-toss-ink-3">(필수)</span>
+          </span>
         </label>
         {needAgree && (
-          <p id={`${consentId}-err`} role="alert" className="mt-1 text-micro text-negative">
+          <p id={`${consentId}-err`} role="alert" className="mt-2 px-1 text-caption text-toss-red">
             정기결제 안내에 동의해야 결제할 수 있습니다.
           </p>
         )}
-      </section>
 
-      {/* 결제수단 */}
-      <div className="mt-4 space-y-2">
+        {payError && (
+          <div role="alert" className={cx(TOSS_ALERT_ERROR, "mt-4")}>
+            <WarningIcon size={16} className="mt-1" />
+            <p className="whitespace-pre-line">{payError}</p>
+          </div>
+        )}
+
         <button
           type="button"
-          onClick={goToss}
-          aria-disabled={!tossEnabled || !!loading || undefined}
-          className={methodButton(tossEnabled, false)}
+          onClick={onPay}
+          aria-disabled={!method || loading || undefined}
+          aria-busy={loading || undefined}
+          className={cx(TOSS_BTN, "mt-5", (!agreed || !method) && "opacity-50", loading && "cursor-wait")}
         >
-          <span className="min-w-0 flex-1">
-            <span className={cx("block text-ui font-semibold", tossEnabled ? "text-fg" : "text-fg-3")}>토스페이먼츠로 카드 등록</span>
-            <span className={cx("mt-0.5 block text-caption", tossEnabled ? "text-fg-3" : "text-fg-4")}>
-              신용·체크카드 (우리카드 제외) · 등록하면 {won(TEAMBIBL_MONTHLY_AMOUNT)} 결제
-            </span>
-          </span>
-          {loading === "toss" ? (
-            <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-fg" />
-          ) : !tossEnabled ? (
-            <span className="inline-flex shrink-0 items-center rounded-md border border-line-strong px-1.5 py-0.5 text-micro text-fg-3">준비중</span>
+          {loading ? (
+            <>
+              <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-toss-white border-t-transparent" />
+              {method === "toss" ? "토스페이먼츠로 이동 중" : "결제 중"}
+            </>
           ) : (
-            <svg aria-hidden="true" className="size-4 shrink-0 text-fg-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
+            <span className="tnum">{amount} 결제하기</span>
           )}
         </button>
-
-        <div>
-          <button
-            type="button"
-            onClick={() => {
-              if (!cardEnabled || loading) return;
-              setExpanded((v) => !v);
-              setFormError("");
-            }}
-            aria-disabled={!cardEnabled || !!loading || undefined}
-            aria-expanded={cardEnabled ? expanded : undefined}
-            className={methodButton(cardEnabled, expanded)}
-          >
-            <span className="min-w-0 flex-1">
-              <span className={cx("block text-ui font-semibold", cardEnabled ? "text-fg" : "text-fg-3")}>신용·체크카드</span>
-              <span className={cx("mt-0.5 block text-caption", cardEnabled ? "text-fg-3" : "text-fg-4")}>정기결제 카드 등록</span>
-            </span>
-            {!cardEnabled ? (
-              <span className="inline-flex shrink-0 items-center rounded-md border border-line-strong px-1.5 py-0.5 text-micro text-fg-3">준비중</span>
-            ) : (
-              <svg aria-hidden="true" className={cx("size-4 shrink-0 text-fg-3 transition-transform", expanded ? "-rotate-90" : "rotate-90")} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-              </svg>
-            )}
-          </button>
-          {cardEnabled && expanded && (
-            <div className="mt-2 space-y-3 rounded-control border border-line bg-surface-2 p-4">
-              <div>
-                <Label htmlFor="tb-name">이름</Label>
-                <input id="tb-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputClass({ inset: true })} />
-              </div>
-              <div>
-                <Label htmlFor="tb-phone">휴대폰 번호</Label>
-                <input
-                  id="tb-phone"
-                  type="tel"
-                  autoComplete="tel"
-                  inputMode="numeric"
-                  placeholder="01012345678"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className={inputClass({ inset: true })}
-                />
-              </div>
-              {formError && (
-                <p role="alert" className="text-micro text-negative">
-                  {formError}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={payCard}
-                aria-disabled={!!loading || undefined}
-                aria-busy={loading === "card" || undefined}
-                className={cx(buttonClass({ block: true }), loading && "opacity-40")}
-              >
-                {loading === "card" ? (
-                  <>
-                    <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-accent-ink border-t-transparent" />
-                    처리 중...
-                  </>
-                ) : (
-                  `카드 등록하고 ${won(TEAMBIBL_MONTHLY_AMOUNT)} 결제`
-                )}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {payError && (
-        <div role="alert" className="mt-3 flex items-start gap-2.5 rounded-card border border-negative/55 px-4 py-3">
-          <WarningIcon size={16} className="mt-0.5 text-negative" />
-          <p className="whitespace-pre-line text-body-sm text-fg-1">{payError}</p>
-        </div>
-      )}
-    </div>
+        {method === "toss" && (
+          <p className="mt-3 text-center text-caption text-toss-ink-3">다음 화면에서 토스페이먼츠로 카드를 등록하면 바로 결제됩니다.</p>
+        )}
+      </section>
+    </>
   );
 }

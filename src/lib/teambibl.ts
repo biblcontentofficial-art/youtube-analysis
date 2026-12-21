@@ -5,6 +5,7 @@
  *
  * 날짜 규칙
  *   - 이용 기간은 결제한 때부터 한국 달력으로 한 달(1월 31일 → 2월 28일처럼 그 달에 없는 날은 말일).
+ *     말일로 줄었던 결제일은 다음 달에 처음 결제한 날로 돌아간다(2월 28일 → 3월 31일, renewedPeriod).
  *   - 다음 결제(next_billing_at)는 기간이 끝나는 날 한국 시간 0시. 결제 크론(매일 01:00 KST)이
  *     기간이 끝나기 전에 청구해서 VOD 가 끊기지 않는다. 성공하면 기간 끝을 한 달 늘린다.
  *   - 갱신 결제가 실패하면 past_due. 결제일부터 GRACE_DAYS 동안 매일 다시 청구하고 그동안 VOD 는 열어 둔다
@@ -37,6 +38,7 @@ export interface MembershipRow {
   next_billing_at: string | null;
   canceled_at: string | null;
   fail_count: number;
+  updated_at?: string | null;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -47,10 +49,22 @@ function toMs(v: string | Date | null | undefined): number {
   return v instanceof Date ? v.getTime() : new Date(v).getTime();
 }
 
-/** 한국 달력으로 n 달 뒤 같은 시각. 그 달에 같은 날이 없으면 말일 */
-export function addMonthsKst(from: string | Date, n: number): Date {
+/** 한국 달력의 날(일)과 그 달의 날 수 */
+function kstDayParts(at: string | Date): { day: number; daysInMonth: number } {
+  const k = new Date(toMs(at) + KST_OFFSET_MS);
+  return {
+    day: k.getUTCDate(),
+    daysInMonth: new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth() + 1, 0)).getUTCDate(),
+  };
+}
+
+/**
+ * 한국 달력으로 n 달 뒤 같은 시각. 그 달에 같은 날이 없으면 말일.
+ * anchorDay 를 주면 from 의 날 대신 그 날(결제일)에 맞춘다(2월 28일 → 3월 31일처럼 말일로 줄었던 결제일을 되돌릴 때).
+ */
+export function addMonthsKst(from: string | Date, n: number, anchorDay?: number): Date {
   const k = new Date(toMs(from) + KST_OFFSET_MS); // UTC 필드로 한국 시각을 읽는다
-  const day = k.getUTCDate();
+  const day = anchorDay ?? k.getUTCDate();
   const target = new Date(
     Date.UTC(k.getUTCFullYear(), k.getUTCMonth() + n, 1, k.getUTCHours(), k.getUTCMinutes(), k.getUTCSeconds(), k.getUTCMilliseconds()),
   );
@@ -78,10 +92,38 @@ export function firstPeriod(paidAt: Date): { periodEnd: Date; nextBillingAt: Dat
   return { periodEnd, nextBillingAt: kstDayStart(periodEnd) };
 }
 
-/** 갱신 결제 성공: 지난 기간 끝에서 한 달씩 늘린다(크론이 늦게 돌아도 결제일이 밀리지 않게). 이미 지난 날이면 미래가 될 때까지 */
-export function renewedPeriod(prevEnd: string | Date | null, now: Date): { periodEnd: Date; nextBillingAt: Date } {
-  let end = Number.isFinite(toMs(prevEnd)) ? addMonthsKst(prevEnd as string | Date, 1) : addMonthsKst(now, 1);
-  for (let i = 0; i < 24 && end.getTime() <= now.getTime(); i++) end = addMonthsKst(end, 1);
+/**
+ * 다음 기간을 맞출 결제일(일). 기본은 지난 기간이 끝난 날.
+ * 지난 기간 끝이 그 달 말일로 줄어든 날이고(31일 가입 → 2월 28일) 처음 결제한 날이 더 뒤면 처음 결제한 날로 되돌린다.
+ * 결제 화면 고지 '매달 31일 (그 달에 같은 날이 없으면 말일)' 과 환불정책 '그 달에 같은 날이 없으면 그 달 말일' 대로
+ * 2월 28일 다음은 3월 31일이다(되돌리지 않으면 3월 28일부터 결제일이 28일로 굳는다).
+ * 관리자가 끝나는 날을 바꾼 경우(말일이 아닌 날)는 그 날을 따른다.
+ */
+function billingAnchorDay(prevEnd: string | Date, startedAt: string | Date | null | undefined): number {
+  const p = kstDayParts(prevEnd);
+  if (startedAt && Number.isFinite(toMs(startedAt))) {
+    const s = kstDayParts(startedAt).day;
+    if (p.day === p.daysInMonth && s > p.day) return s;
+  }
+  return p.day;
+}
+
+/**
+ * 갱신 결제 성공: 지난 기간 끝에서 한 달씩 늘린다(크론이 늦게 돌아도 결제일이 밀리지 않게). 이미 지난 날이면 미래가 될 때까지.
+ * startedAt(처음 결제한 때)으로 말일로 줄었던 결제일을 되돌린다(billingAnchorDay).
+ */
+export function renewedPeriod(
+  prevEnd: string | Date | null,
+  now: Date,
+  startedAt?: string | Date | null,
+): { periodEnd: Date; nextBillingAt: Date } {
+  if (!Number.isFinite(toMs(prevEnd))) {
+    const end = addMonthsKst(now, 1);
+    return { periodEnd: end, nextBillingAt: kstDayStart(end) };
+  }
+  const anchor = billingAnchorDay(prevEnd as string | Date, startedAt);
+  let end = addMonthsKst(prevEnd as string | Date, 1, anchor);
+  for (let i = 0; i < 24 && end.getTime() <= now.getTime(); i++) end = addMonthsKst(end, 1, anchor);
   return { periodEnd: end, nextBillingAt: kstDayStart(end) };
 }
 
@@ -147,6 +189,11 @@ export function formatKoDay(iso: string | Date | null | undefined): string {
 export function monthlyDayLabel(at: string | Date): string {
   const k = new Date(toMs(at) + KST_OFFSET_MS);
   return `매달 ${k.getUTCDate()}일`;
+}
+
+/** 결제일이 29~31일이라 어떤 달에는 그날이 없는지(결제 화면에 '없는 달은 말일'을 붙일 때) */
+export function billingDayMayShift(at: string | Date): boolean {
+  return new Date(toMs(at) + KST_OFFSET_MS).getUTCDate() >= 29;
 }
 
 export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;

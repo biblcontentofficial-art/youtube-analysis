@@ -1,7 +1,8 @@
 /**
  * 팀비블 멤버십 결제·DB 작업(서버 전용). 사이트 요금제(subscriptions · profiles.plan)는 건드리지 않는다.
  *
- *   첫 결제   /api/teambibl/toss/confirm · /api/teambibl/portone/confirm → chargeToss/chargePortone → activateAfterFirstCharge
+ *   첫 결제   /api/teambibl/toss/confirm · /api/teambibl/portone/confirm → loadCheckoutState → withCheckoutLock
+ *             → chargeToss/chargePortone → payments 기록 → activateAfterFirstCharge
  *   매달 결제 /api/cron/billing → runTeambiblBilling
  *   해지·재개 /api/teambibl/membership(회원) · /api/admin/teambibl/membership(관리자)
  *   환불      /api/admin/teambibl/membership action=refund → refundTeambiblPayment(멤버십만 끝낸다)
@@ -11,6 +12,7 @@
  * 빌링키 같은 비밀값은 로그·메일에 넣지 않는다.
  */
 import "server-only";
+import { createHash, randomUUID } from "node:crypto";
 import { getSupabase } from "@/lib/supabase";
 import { insertPayment } from "@/lib/db";
 import { sendBillingAlert } from "@/lib/billingAlert";
@@ -21,6 +23,7 @@ import {
   TEAMBIBL_ORDER_NAME,
   TEAMBIBL_PLAN,
   TEAMBIBL_PORTONE_ORDER_PREFIX,
+  checkoutBlocked,
   firstPeriod,
   kstDayStart,
   overdueDays,
@@ -210,6 +213,135 @@ export async function hasSuccessfulPayment(orderId: string): Promise<boolean> {
   return !!data && data.length > 0;
 }
 
+/** 결제는 됐는데 멤버십에 반영되지 않은 결제를 찾는 기간(일) */
+const UNLINKED_LOOKBACK_DAYS = 40;
+
+export type CheckoutBlock = "active" | "canceled" | "pending";
+
+/**
+ * 결제 화면·카드 등록 화면·첫 결제 API 가 같이 쓰는 '지금 새로 결제해도 되는지'.
+ *   active·canceled  checkoutBlocked 와 같다(자동 결제 중 · 해지했지만 기간이 남음)
+ *   pending          최근 팀비블 결제가 성공했는데 멤버십 행이 그 뒤로 바뀌지 않았다(첫 결제 뒤 저장 실패·처리 중).
+ *                    돈은 이미 빠져나갔으니 다시 청구하지 않고 비블이 확인할 때까지 기다리게 한다.
+ * ok=false 면 표를 못 읽은 것(SQL 미실행 등) → 결제를 받지 않는다.
+ */
+export async function loadCheckoutState(
+  userId: string,
+): Promise<{ ok: boolean; row: MembershipRow | null; blocked: CheckoutBlock | null }> {
+  const state = await loadMembership(userId);
+  if (!state.ok) return { ok: false, row: null, blocked: null };
+  const row = state.row;
+  const base = checkoutBlocked(row);
+  if (base) return { ok: true, row, blocked: base };
+
+  const db = getSupabase();
+  if (!db) return { ok: false, row, blocked: null };
+  const since = new Date(Date.now() - UNLINKED_LOOKBACK_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await db
+    .from("payments")
+    .select("paid_at")
+    .eq("user_id", userId)
+    .eq("plan", TEAMBIBL_PLAN)
+    .eq("status", "success")
+    .gte("paid_at", since)
+    .order("paid_at", { ascending: false })
+    .limit(1);
+  if (error) {
+    console.error("[teambibl] 결제 기록 읽기 실패:", error.code, error.message);
+    return { ok: false, row, blocked: null };
+  }
+  const lastPaid = data?.[0]?.paid_at ? new Date(data[0].paid_at as string).getTime() : NaN;
+  if (Number.isFinite(lastPaid)) {
+    const rowTouched = row?.updated_at ? new Date(row.updated_at).getTime() : NaN;
+    // 행이 없거나, 마지막 결제 뒤로 한 번도 바뀌지 않았다(정상이면 결제 뒤 active 로 저장되거나 해지·만료로 바뀐다)
+    if (!row || !Number.isFinite(rowTouched) || rowTouched < lastPaid) return { ok: true, row, blocked: "pending" };
+  }
+  return { ok: true, row, blocked: null };
+}
+
+// ─────────────────────────────────────────────────────────────
+// 첫 결제 잠금(같은 회원이 두 탭·두 번 등록으로 동시에 들어와 두 번 청구되지 않게)
+// ─────────────────────────────────────────────────────────────
+
+type LockRedis = {
+  set: (key: string, value: string, opts: { nx: true; ex: number }) => Promise<unknown>;
+  get: <T>(key: string) => Promise<T | null>;
+  del: (key: string) => Promise<unknown>;
+};
+let lockRedis: LockRedis | null | undefined;
+
+async function getLockRedis(): Promise<LockRedis | null> {
+  if (lockRedis !== undefined) return lockRedis;
+  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+    lockRedis = null;
+    return null;
+  }
+  const { Redis } = await import("@upstash/redis");
+  lockRedis = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN }) as unknown as LockRedis;
+  return lockRedis;
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
+}
+
+/**
+ * 회원별 첫 결제 잠금(90초). 이미 다른 요청이 결제 중이면 { busy: true } 로 돌려주고 fn 을 부르지 않는다.
+ * Redis 가 없거나 응답이 없으면 잠금 없이 진행한다(결제 자체를 막지 않는다. 그때도 loadCheckoutState 로 순서대로 오는 중복은 막힌다).
+ */
+export async function withCheckoutLock<T>(userId: string, fn: () => Promise<T>): Promise<{ busy: true } | { busy: false; value: T }> {
+  const key = `teambibl:checkout:${userId}`;
+  const token = randomUUID();
+  let r: LockRedis | null = null;
+  try {
+    r = await getLockRedis();
+    if (r) {
+      const got = await withTimeout(r.set(key, token, { nx: true, ex: 90 }), 2000);
+      if (got !== "OK") return { busy: true };
+    }
+  } catch (e) {
+    console.warn("[teambibl] 결제 잠금을 쓰지 못해 잠금 없이 진행:", String(e));
+    r = null;
+  }
+  try {
+    return { busy: false, value: await fn() };
+  } finally {
+    if (r) {
+      try {
+        if ((await withTimeout(r.get<string>(key), 2000)) === token) await withTimeout(r.del(key), 2000);
+      } catch {
+        // 90초 뒤 저절로 풀린다
+      }
+    }
+  }
+}
+
+/** 포트원 첫 결제 ID: 같은 카드 등록(빌링키)으로 두 번 들어와도 같은 ID 라 포트원이 두 번 청구하지 않는다 */
+export function portoneFirstPaymentId(userId: string, billingKey: string): string {
+  const h = createHash("sha256").update(billingKey).digest("hex").slice(0, 13);
+  return `${TEAMBIBL_PORTONE_ORDER_PREFIX}${userId}_${h}`;
+}
+
+/** 완료 화면: 이 회원의 마지막 팀비블 성공 결제(금액·영수증 주소). 없으면 null */
+export async function latestTeambiblPayment(userId: string): Promise<{ amount: number; paidAt: string; receiptUrl: string | null } | null> {
+  const db = getSupabase();
+  if (!db) return null;
+  const { data } = await db
+    .from("payments")
+    .select("amount,paid_at,raw")
+    .eq("user_id", userId)
+    .eq("plan", TEAMBIBL_PLAN)
+    .eq("status", "success")
+    .order("paid_at", { ascending: false })
+    .limit(1);
+  const p = data?.[0];
+  if (!p) return null;
+  const raw = (p.raw && typeof p.raw === "object" ? p.raw : {}) as Raw;
+  const receipt = raw.receipt && typeof raw.receipt === "object" ? (raw.receipt as Raw).url : undefined;
+  const receiptUrl = typeof receipt === "string" && /^https:\/\/[^\s"'<>]+$/.test(receipt) ? receipt : null;
+  return { amount: Number(p.amount), paidAt: String(p.paid_at), receiptUrl };
+}
+
 /**
  * 첫 결제 성공 뒤 멤버십을 active 로. 이번 기간 = 결제 시각부터 한 달.
  * 돈은 이미 빠져나갔으니 세 번까지 다시 시도하고, 그래도 안 되면 소유자에게 메일. 저장되면 true.
@@ -239,7 +371,8 @@ export async function activateAfterFirstCharge(p: {
     next_billing_at: nextBillingAt.toISOString(),
     canceled_at: null,
     fail_count: 0,
-    updated_at: now,
+    // 결제 기록(payments.paid_at)보다 뒤여야 loadCheckoutState 가 '저장 안 됨'으로 보지 않는다
+    updated_at: new Date().toISOString(),
   };
   let lastError: { code?: string; message?: string } | null = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -511,7 +644,7 @@ async function renewOne(db: Db, m: MembershipRow, now: Date, email: string, name
   }
 
   if (charge.ok) {
-    const { periodEnd, nextBillingAt } = renewedPeriod(m.current_period_end, now);
+    const { periodEnd, nextBillingAt } = renewedPeriod(m.current_period_end, now, m.started_at);
     const { error } = await db
       .from("teambibl_memberships")
       .update({
