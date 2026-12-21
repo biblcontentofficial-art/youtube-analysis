@@ -177,7 +177,7 @@ export default function PaymentButtons({ plan, userId, userEmail, userName, peri
     {
       id: "toss",
       name: "토스페이먼츠",
-      desc: "신용·체크카드 간편결제 (우리카드 제외)",
+      desc: "국내 신용·체크카드 간편결제 (해외 카드 제외)",
     },
     {
       id: "card",
