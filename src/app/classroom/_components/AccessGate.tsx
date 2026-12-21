@@ -9,7 +9,7 @@ import { formatKoDate } from "./format";
 
 const LABEL = "text-sm font-black leading-5 tracking-[0.25em] text-silver md:text-base md:leading-6";
 
-function lockedCopy(access: CourseAccess, lessonCount: number): { title: string; body: string } {
+export function lockedCopy(access: CourseAccess, lessonCount: number): { title: string; body: string } {
   const m = access.membership;
   const e = access.enrollment;
   if (m && !m.valid) {

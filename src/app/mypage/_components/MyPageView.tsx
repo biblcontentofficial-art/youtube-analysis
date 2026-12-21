@@ -3,7 +3,7 @@
  * 로컬 미리보기(/ux-preview/r01-mypage)가 고정 데이터로 같은 화면을 그린다.
  * 근거: DESIGN.md 7.3 마이페이지 · 6.4 섹션 헤더 · 6.7 앱 카드 · 6.12 배지 · 6.13 상태 메시지 · 6.23 사용량 막대
  *
- * 섹션: PLAN(플랜·남은 횟수·결제) · USAGE(영상·채널 검색·영상 기획 초안·썸네일 공통점 정리 사용량, 최근 검색) · INVITE(친구 초대) · ACCOUNT(계정·로그아웃·구독 취소)
+ * 섹션: PLAN(플랜·남은 횟수·결제) · CLASSROOM(내 강의, 팀비블 VOD 를 볼 수 있거나 볼 수 있었던 회원만) · USAGE(영상·채널 검색·영상 기획 초안·썸네일 공통점 정리 사용량, 최근 검색) · INVITE(친구 초대) · ACCOUNT(계정·로그아웃·구독 취소)
  * 계정 삭제는 ACCOUNT 카드 아래에 따로 negative 글자 버튼으로 둔다.
  * 제목 단계: h1 마이페이지 → 섹션 캡션(role=heading level 2, SectionHeader 가 span 으로 감싸므로) → 카드 제목 h3.
  */
@@ -91,6 +91,7 @@ export default function MyPageView({
   thumbsUsage,
   payments,
   subscription,
+  courses,
   referral,
   recentSearches,
   logout,
@@ -108,6 +109,8 @@ export default function MyPageView({
   thumbsUsage?: AiUsage | null;
   payments: Payment[];
   subscription: Subscription | null;
+  /** 내 강의 카드(MyCourseCard). 없으면 섹션을 그리지 않는다 */
+  courses?: ReactNode;
   /** 친구 초대 카드 */
   referral: ReactNode;
   /** 최근 검색 키워드 카드 */
@@ -256,6 +259,14 @@ export default function MyPageView({
             )}
           </div>
         </section>
+
+        {/* CLASSROOM: 내 강의(팀비블 VOD) */}
+        {courses && (
+          <section aria-labelledby="mypage-courses" className="mt-12">
+            <SectionHeader caption={<span id="mypage-courses" role="heading" aria-level={2}>내 강의</span>} label="CLASSROOM" className={SECTION_HEAD} />
+            {courses}
+          </section>
+        )}
 
         {/* USAGE: 영상·채널 검색 사용량, 최근 검색 */}
         <section aria-labelledby="mypage-usage" className="mt-12">
