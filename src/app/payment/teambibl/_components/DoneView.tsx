@@ -27,7 +27,7 @@ export default function DoneView({
   const provider = m.provider === "portone" ? "신용·체크카드 (포트원)" : "토스페이먼츠 카드";
 
   return (
-    <main className="flex min-h-[calc(100dvh-var(--nav-h))] flex-col items-center bg-canvas px-4 py-6 sm:justify-center sm:px-6 sm:py-14">
+    <main className="toss-ui flex min-h-[calc(100dvh-var(--nav-h))] flex-col items-center bg-toss-bg px-4 py-6 sm:justify-center sm:px-6 sm:py-14">
       <div className="w-full max-w-[480px]">
         <div className={TOSS_PANEL}>
           <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-6">

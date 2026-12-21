@@ -44,7 +44,7 @@ export default function NavMenuSheet({
   footer: NavSheetFooter;
   /** 마지막 묶음 끝에 '카카오톡 문의' 행(앱형 시트) */
   kakaoRow?: boolean;
-  /** 항목을 눌렀을 때 먼저 부른다(강의듣기 안내 창). 이동을 막았으면 시트를 닫고 메뉴 버튼으로 포커스를 돌린다 */
+  /** 항목을 눌렀을 때 먼저 부른다(팀비블 강의실 안내 창). 이동을 막았으면 시트를 닫고 메뉴 버튼으로 포커스를 돌린다 */
   onItemClick?: NavItemClick;
 }) {
   const sheetRef = useRef<HTMLDivElement>(null);

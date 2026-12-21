@@ -354,11 +354,11 @@ export default function PaymentView({
   }
 
   return (
-    <main className="flex min-h-[calc(100dvh-var(--nav-h))] flex-col items-center bg-canvas px-4 py-6 sm:justify-center sm:px-6 sm:py-14">
+    <main className="toss-ui flex min-h-[calc(100dvh-var(--nav-h))] flex-col items-center bg-toss-bg px-4 py-6 sm:justify-center sm:px-6 sm:py-14">
       <div className="w-full max-w-[480px]">
         <Link
           href="/teambibl"
-          className="mb-3 inline-flex h-11 items-center gap-1.5 text-body-sm text-fg-3 transition-colors hover:text-fg"
+          className="mb-3 inline-flex h-11 items-center gap-1.5 text-body-sm text-toss-ink-3 transition-colors hover:text-toss-ink"
         >
           <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />

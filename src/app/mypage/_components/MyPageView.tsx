@@ -138,7 +138,7 @@ export default function MyPageView({
   const planName = teambibl ? "팀비블 멤버십" : planLabel(plan);
 
   const planDesc = teambibl
-    ? "유튜브 트렌드 서치·콘텐츠 스터디·강의듣기 모두 이용 중"
+    ? "유튜브 트렌드 서치·콘텐츠 스터디·팀비블 강의실 모두 이용 중"
     : plan === "starter"
       ? "월 50회 검색 · 결과 100건"
       : plan === "pro"

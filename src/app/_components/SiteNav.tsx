@@ -70,7 +70,7 @@ const DIY: NavItem[] = [
   // 비블 스터디(소유자 요청 2026-12-09): 썸네일 스터디(로그인 회원) · 원고 스터디(유료 회원) 탭 2개
   { href: "/study", label: "콘텐츠 스터디", match: (p) => under(p, "/study") },
   // 강의듣기(소유자 요청 2026-12-21): 팀비블 VOD 강의실. 열람은 팀비블 멤버만(아래 useClassroomAccess · 강의실 페이지)
-  { href: "/classroom/teambibl", label: "강의듣기", prefetch: false, match: (p) => under(p, "/classroom") },
+  { href: "/classroom/teambibl", label: "팀비블 강의실", prefetch: false, match: (p) => under(p, "/classroom") },
   { href: "/pricing", label: "요금제", match: (p) => p === "/pricing" },
 ];
 
@@ -82,7 +82,7 @@ const NAV_LINK_STRONG =
   "inline-flex h-9 items-center whitespace-nowrap rounded-control px-3 text-body-sm font-semibold text-fg transition-colors duration-150 hover:text-fg-2 aria-[current=page]:text-accent";
 
 const PRICING = DIY.find((i) => i.href === "/pricing")!;
-/** 오른쪽 '강의듣기' 버튼: 흰 테두리 버튼(현재 위치면 accent) */
+/** 오른쪽 '팀비블 강의실' 버튼(2026-12-21 '강의듣기'에서 이름 바꿈): 흰 테두리 버튼(현재 위치면 accent) */
 const CLASSROOM_BUTTON =
   "inline-flex h-9 items-center whitespace-nowrap rounded-control border border-line px-4 text-body-sm font-semibold text-fg transition-colors duration-150 hover:border-fg-3 hover:bg-surface-2 aria-[current=page]:border-accent aria-[current=page]:text-accent";
 const CLASSROOM = DIY.find((i) => i.href === "/classroom/teambibl")!;
@@ -291,7 +291,7 @@ export default function SiteNav() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            {/* 강의듣기: 오른쪽 프로필 앞 테두리 버튼(소유자 요청 2026-12-21 '강의 버튼은 이쯤에'). 1280 미만은 전체 메뉴 시트에 */}
+            {/* 팀비블 강의실: 오른쪽 프로필 앞 테두리 버튼(소유자 요청 2026-12-21 '강의 버튼은 이쯤에'). 1280 미만은 전체 메뉴 시트에 */}
             <span className="mr-1.5 hidden nav:inline-flex">
               <Link
                 href={CLASSROOM.href}

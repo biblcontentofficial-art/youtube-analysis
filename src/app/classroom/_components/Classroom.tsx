@@ -725,7 +725,7 @@ export default function Classroom({
                       </span>
                     </span>
                     <ChevronDownIcon
-                      size={18}
+                      size={20}
                       className={cx("text-fg-3 transition-transform duration-150", open && "rotate-180")}
                     />
                   </button>
@@ -762,7 +762,7 @@ export default function Classroom({
                           </span>
                           {lessonDone && (
                             <span className="mt-0.5 shrink-0 text-fg-3">
-                              <CheckIcon size={18} />
+                              <CheckIcon size={20} />
                               <span className="sr-only">완료</span>
                             </span>
                           )}
