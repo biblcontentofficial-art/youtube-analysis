@@ -9,6 +9,7 @@ const DISALLOW = [
   '/sso-callback',
   '/payment',
   '/saved',
+  '/classroom',
   '/maintenance',
   '/tmkstudio', // redirect-only route — index /studio instead
 ]

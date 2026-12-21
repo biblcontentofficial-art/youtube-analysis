@@ -5,6 +5,7 @@
  * 저장소가 공개라 영상 ID 는 코드에 두지 않는다(scripts/courses/import-lessons.mjs 가 DB 에 넣음).
  */
 import "server-only";
+import { cache } from "react";
 import { getSupabase } from "@/lib/supabase";
 
 /** 팀비블 VOD 91강(라이브클래스 클래스 284675에서 옮김, 2026-12-21) */
@@ -49,7 +50,8 @@ export interface ProgressRow {
 
 // ─── 강의·커리큘럼 ─────────────────────────────────────────────
 
-export async function getCourse(slug: string): Promise<CourseRow | null> {
+/** 한 요청 안에서 메타데이터·페이지가 같이 불러도 한 번만 읽는다 */
+export const getCourse = cache(async (slug: string): Promise<CourseRow | null> => {
   const db = getSupabase();
   if (!db) return null;
   const { data, error } = await db
@@ -59,10 +61,10 @@ export async function getCourse(slug: string): Promise<CourseRow | null> {
     .maybeSingle();
   if (error || !data) return null;
   return { slug: data.slug, title: data.title, published: !!data.published, accessDays: data.access_days ?? null };
-}
+});
 
 /** 주차별 강의 목록(주차 순 · 주차 안 순서). 영상 ID 는 담지 않는다 */
-export async function getCurriculum(slug: string): Promise<SectionWithLessons[]> {
+export const getCurriculum = cache(async (slug: string): Promise<SectionWithLessons[]> => {
   const db = getSupabase();
   if (!db) return [];
   const [secRes, lesRes] = await Promise.all([
@@ -96,7 +98,7 @@ export async function getCurriculum(slug: string): Promise<SectionWithLessons[]>
   const list = [...sections.values()];
   for (const s of list) s.lessons.sort((a, b) => a.sort - b.sort || a.lessonNo - b.lessonNo);
   return list.filter((s) => s.lessons.length > 0);
-}
+});
 
 /** 강의 한 개가 속한 강의 slug·미리보기 여부(진도 저장 권한 확인용) */
 export async function getLessonCourse(lessonId: string): Promise<{ courseSlug: string; isPreview: boolean } | null> {
@@ -161,9 +163,10 @@ export async function setLessonCompleted(userId: string, lessonId: string, done:
   const db = getSupabase();
   if (!db) return;
   const now = new Date().toISOString();
-  await db
+  const { error } = await db
     .from("lesson_progress")
     .upsert({ user_id: userId, lesson_id: lessonId, completed_at: done ? now : null, updated_at: now }, { onConflict: "user_id,lesson_id" });
+  if (error) throw new Error(error.message);
 }
 
 // ─── 관리자: 수강 등록 ──────────────────────────────────────────

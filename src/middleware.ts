@@ -51,6 +51,7 @@ const protectedPaths = [
   "/api/search-history",
   "/api/studio/enroll",
   "/payment",
+  "/classroom", // 강의실(팀비블 VOD). 열람 권한은 페이지가 courseAccess 로 따로 확인
 ];
 
 function isProtectedRoute(pathname: string): boolean {
