@@ -1,7 +1,8 @@
 /**
  * 강의실 DB 읽기·쓰기 (supabase/migrations/courses.sql, service role).
- * 영상 ID(course_lessons.youtube_video_id)는 getLessonVideoId 한 곳에서만 읽는다. 목록·커리큘럼 함수는
- * '영상 있음' 여부만 돌려준다. getLessonVideoId 는 courseAccess 로 권한을 확인한 뒤에만 부른다.
+ * 영상 ID(course_lessons.youtube_video_id)는 getCourseVideoIds 한 곳에서만 읽는다. 목록·커리큘럼 함수는
+ * '영상 있음' 여부만 돌려준다. getCourseVideoIds 는 courseAccess 로 권한을 확인한 뒤에만 부른다
+ * (강의실 화면이 멤버에게만 강의 목록과 영상 ID 를 함께 내려 주고, 목록에서 누르면 그 자리에서 바로 재생한다).
  * 저장소가 공개라 영상 ID 는 코드에 두지 않는다(scripts/courses/import-lessons.mjs 가 DB 에 넣음).
  */
 import "server-only";
@@ -109,14 +110,20 @@ export async function getLessonCourse(lessonId: string): Promise<{ courseSlug: s
 }
 
 /**
- * 영상 ID. **권한 확인(courseAccess)을 통과한 뒤에만 부른다.** 값은 11자리 유튜브 ID 형식일 때만 돌려준다.
+ * 강의별 영상 ID(강의 id → 영상 ID). **권한 확인(courseAccess)을 통과한 뒤에만 부른다.**
+ * 11자리 유튜브 ID 형식인 값만 담는다(형식이 틀리거나 비어 있으면 그 강의는 '준비 중').
  */
-export async function getLessonVideoId(lessonId: string): Promise<string | null> {
+export async function getCourseVideoIds(slug: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
   const db = getSupabase();
-  if (!db || !isUuid(lessonId)) return null;
-  const { data } = await db.from("course_lessons").select("youtube_video_id").eq("id", lessonId).maybeSingle();
-  const id = data?.youtube_video_id;
-  return typeof id === "string" && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+  if (!db) return out;
+  const { data, error } = await db.from("course_lessons").select("id, youtube_video_id").eq("course_slug", slug);
+  if (error || !data) return out;
+  for (const r of data) {
+    const id = r.youtube_video_id;
+    if (typeof id === "string" && /^[A-Za-z0-9_-]{11}$/.test(id)) out.set(r.id as string, id);
+  }
+  return out;
 }
 
 // ─── 진도 ─────────────────────────────────────────────────────

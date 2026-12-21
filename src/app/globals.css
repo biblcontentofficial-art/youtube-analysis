@@ -592,6 +592,20 @@ body:has([data-selection-bar]:not([hidden])) [data-kakao-fab] {
   }
 }
 
+/*
+ * 강의실 한 화면(classroom/_components/Classroom.tsx, data-classroom-app): 떠 있는 카카오 상담 버튼이 커리큘럼·플레이어를
+ * 가리지 않게 숨긴다. 1024 이상은 화면 높이에 맞춘 앱 화면(왼쪽 플레이어 + 오른쪽 커리큘럼)이라 사이트 푸터도 숨긴다.
+ */
+body:has([data-classroom-app]) [data-kakao-fab] {
+  display: none;
+}
+
+body:has([data-classroom-app]) footer {
+  @variant lg {
+    display: none;
+  }
+}
+
 /* hover 가 없는 터치 기기: 누른 순간을 보이게 한다 */
 @media (hover: none) {
   :is(a, button:not(:disabled), [role="button"], summary):active {

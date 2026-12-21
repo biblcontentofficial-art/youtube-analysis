@@ -12,6 +12,13 @@ import {
 import { usePathname, useSearchParams } from "next/navigation";
 import { SEARCH_COMPLETE_EVENT } from "./SearchUsageBadge";
 
+/**
+ * 막대를 띄우지 않는 이동 표시. 문서 이동 없이 그 자리에서 화면만 바꾸는 링크·pushState 에 붙인다(강의실 강의 바꾸기).
+ *   <a href="..." data-skip-nav-loader="">  ·  history.pushState({ [SKIP_LOADER_STATE]: true }, "", url)
+ */
+export const SKIP_LOADER_ATTR = "data-skip-nav-loader";
+export const SKIP_LOADER_STATE = "skipNavLoader";
+
 // ─────────────────────────────────────────────────────────
 // Context
 // ─────────────────────────────────────────────────────────
@@ -174,6 +181,9 @@ export default function NavigationLoader({
       const href = anchor.getAttribute("href");
       if (!href) return;
 
+      // 페이지를 바꾸지 않고 그 자리에서 처리하는 링크(강의실 커리큘럼: 플레이어만 바꾸고 주소는 history 로)
+      if (anchor.hasAttribute(SKIP_LOADER_ATTR)) return;
+
       // 외부링크·해시·메일·전화·새탭·API·파일 내려받기 무시(문서 이동이 없어 막대가 10초 동안 남는다)
       if (
         href.startsWith("/api/") ||
@@ -205,6 +215,9 @@ export default function NavigationLoader({
     const originalReplaceState = history.replaceState.bind(history);
 
     history.pushState = (...args) => {
+      // 문서 이동 없이 주소만 바꾸는 pushState(강의실 강의 바꾸기)는 막대를 띄우지 않는다
+      const state: unknown = args[0];
+      if (state && typeof state === "object" && SKIP_LOADER_STATE in state) return originalPushState(...args);
       // Next 의 HistoryUpdater 가 useInsertionEffect 안에서 pushState 를 부른다. 그 안에서 setState 하면
       // 'useInsertionEffect must not schedule updates' 경고가 나므로 상태 변경을 한 박자 미룬다.
       // 미룬 사이 이동이 이미 그려졌으면(Watcher 가 새 주소를 봤으면) 띄우지 않는다(막대가 10초 남는 것 방지).

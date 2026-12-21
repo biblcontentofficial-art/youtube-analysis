@@ -27,8 +27,3 @@ export function formatKoDate(iso: string | null | undefined): string {
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric" });
 }
-
-/** 강의 번호 두 자리 '01' */
-export function lessonNumber(n: number): string {
-  return String(n).padStart(2, "0");
-}
