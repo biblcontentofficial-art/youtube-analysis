@@ -45,3 +45,8 @@ next-env.d.ts
 
 # 원고 스터디 유료 자료: 공개 저장소에 넣지 않는다(Supabase Storage study-private 에서 읽음)
 src/content/study/scripts.json
+
+# 팀비블 강의 목록·영상 ID: 공개 저장소에 넣지 않는다(scripts/courses/import-lessons.mjs 가 저장소 밖 폴더에서 읽음)
+scripts/courses/*.csv
+scripts/courses/*.tsv
+lessons_youtube.csv
