@@ -18,7 +18,8 @@ const ClassroomGateDialog = dynamic(() => import("@/app/classroom/_components/Cl
  * 전역 네비(DESIGN 6.2, 레이아웃 F). 루트 레이아웃의 정적 렌더를 지키려고 경로 분기·현재 위치·로그인 표시는
  * 모두 이 클라이언트 잎에서만 한다(루트 레이아웃 auth()·cookies() 금지).
  *
- * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 자료 다운로드 · 스터디(2026-12-09) · 강의듣기(2026-12-21) │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅
+ * - 홈형·앱형 같은 순서(소유자 요청 2026-10-17): 유튜브 트렌드 서치 · 자료 다운로드 · 스터디(2026-12-09) │ 팀비블 1:1 유튜브 컨설팅 · 유튜브 채널 대행 · 브랜드 인큐베이팅
+ * - 강의듣기(2026-12-21)는 오른쪽 프로필 앞 테두리 버튼(1280 미만은 메뉴 시트 '직접 하기')
  * - 강의듣기는 누구에게나 보인다. 팀비블 멤버가 아닌 것이 확인된 로그인 회원이 누르면 이동하지 않고 안내 창(ClassroomGateDialog)을 연다.
  *   멤버·로그아웃·아직 모름은 그대로 이동(로그인은 미들웨어, 잠김 안내는 강의실 페이지가 맡는다)
  * - 요금제는 오른쪽 끝(사용량 배지·프로필 앞)에 따로 둔다(2026-12-02). 무료로 쓰다 검색 횟수를 다 쓴 사람(한도 초과)에게만 보인다(2026-12-06)
@@ -81,6 +82,9 @@ const NAV_LINK_STRONG =
   "inline-flex h-9 items-center whitespace-nowrap rounded-control px-3 text-body-sm font-semibold text-fg transition-colors duration-150 hover:text-fg-2 aria-[current=page]:text-accent";
 
 const PRICING = DIY.find((i) => i.href === "/pricing")!;
+/** 오른쪽 '강의듣기' 버튼: 흰 테두리 버튼(현재 위치면 accent) */
+const CLASSROOM_BUTTON =
+  "inline-flex h-9 items-center whitespace-nowrap rounded-control border border-line px-4 text-body-sm font-semibold text-fg transition-colors duration-150 hover:border-fg-3 hover:bg-surface-2 aria-[current=page]:border-accent aria-[current=page]:text-accent";
 const CLASSROOM = DIY.find((i) => i.href === "/classroom/teambibl")!;
 
 type AccessState = { userId: string; allowed: boolean };
@@ -277,7 +281,7 @@ export default function SiteNav() {
           <nav aria-label="주 메뉴" className="hidden min-w-0 flex-1 items-center nav:flex">
             <NavList
               label="직접 하기"
-              items={DIY.filter((i) => i.href !== "/pricing")}
+              items={DIY.filter((i) => i.href !== "/pricing" && i !== CLASSROOM)}
               pathname={pathname}
               strong
               onItemClick={onItemClick}
@@ -287,6 +291,18 @@ export default function SiteNav() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            {/* 강의듣기: 오른쪽 프로필 앞 테두리 버튼(소유자 요청 2026-12-21 '강의 버튼은 이쯤에'). 1280 미만은 전체 메뉴 시트에 */}
+            <span className="mr-1.5 hidden nav:inline-flex">
+              <Link
+                href={CLASSROOM.href}
+                prefetch={false}
+                aria-current={CLASSROOM.match(pathname) ? "page" : undefined}
+                onClick={(e) => onItemClick(CLASSROOM, e)}
+                className={CLASSROOM_BUTTON}
+              >
+                {CLASSROOM.label}
+              </Link>
+            </span>
             {/* 요금제: 메뉴 맨 오른쪽(2026-12-02), 검색 횟수를 다 쓴 사람에게만(2026-12-06). 1280 미만은 전체 메뉴 시트에 */}
             {showPricing && (
               <span className="hidden nav:inline-flex">
