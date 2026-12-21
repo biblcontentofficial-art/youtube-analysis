@@ -35,7 +35,8 @@ export const metadata: Metadata = {
 
 /**
  * 기능 비교표. 카드에 적힌 항목만 옮겼다(문구 그대로). true = 포함, false = 미포함, 문자열 = 카드의 값.
- * TEAM BIBL 은 카드의 'Pro의 모든 기능 포함'에 따라 Pro 와 같은 칸을 포함으로 둔다.
+ * TEAM BIBL 은 카드의 '유튜브 트렌드 서치·콘텐츠 스터디 전체 이용'에 따라 Pro 와 같은 칸을 포함으로 둔다
+ * (팀비블 멤버는 가장 높은 유료 요금제로 판정, src/lib/auth.ts getPlanAccess).
  * '팀 공유'는 네 플랜 모두 카드에서 제외라 표에 넣지 않았다.
  */
 const PLAN_COLS = ["Free", "Starter", "Pro", "TEAM BIBL"] as const;

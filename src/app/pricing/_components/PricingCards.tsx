@@ -8,6 +8,8 @@
  *   가격 칸은 해당 없는 줄도 invisible 로 자리를 지켜 토글을 바꿔도 높이가 같다(아래 비교표·FAQ 가 밀리지 않는다).
  * - 로그인 여부는 여기서 한 번 확인해 버튼에 내려 주고, 로그인했으면 /api/usage 를 한 번 읽어 현재 플랜 CTA 를
  *   '현재 플랜'(비활성)으로 바꾼다. /api/usage 는 표시용이다. 결제 진입 조건으로 쓰지 않는다.
+ * - 팀비블 멤버(/api/usage 의 teambibl)는 멤버십으로 모든 기능을 쓰므로 TEAM BIBL 카드가 '현재 플랜',
+ *   나머지 카드는 '팀비블 멤버십에 포함'(비활성)으로 두어 업그레이드를 권하지 않는다.
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -18,6 +20,7 @@ import { CARD, CARD_FEATURED } from "@/components/ui/card";
 import { SEGMENT, SEGMENT_ITEM } from "@/components/ui/chip";
 import { badgeClass } from "@/components/ui/badge";
 import { CheckIcon, CloseIcon, ExternalLinkIcon } from "@/components/ui/icons";
+import { TEAMBIBL_SITE_PLAN } from "@/lib/teambibl";
 
 type Feature = { text: string; disabled?: boolean; comingSoon?: boolean };
 
@@ -117,7 +120,7 @@ const PLANS: PlanData[] = [
       { text: "채널 검색 무제한" },
     ],
     features: [
-      { text: "Pro의 모든 기능 포함" },
+      { text: "유튜브 트렌드 서치·콘텐츠 스터디 전체 이용" },
       { text: "매주 1회 1:1 비블 컨설팅" },
       { text: "100강 VOD 제공" },
       { text: "매월 비블 오프라인 커뮤니티 초대권" },
@@ -163,6 +166,7 @@ export default function PricingCards({
   const [isYearly, setIsYearly] = useState(true);
   const [signedIn, setSignedIn] = useState<boolean | null>(fixedPlan ? true : null);
   const [currentPlan, setCurrentPlan] = useState<string | null>(fixedPlan ?? null);
+  const [teambibl, setTeambibl] = useState(false);
 
   // 인증 확인 1회 + (로그인했으면) 남은 횟수 API 1회. 실패하면 표시만 생략한다
   useEffect(() => {
@@ -177,8 +181,9 @@ export default function PricingCards({
         if (!isIn) return;
         const res = await fetch("/api/usage");
         if (!res.ok) return;
-        const usage = (await res.json()) as { plan?: string };
+        const usage = (await res.json()) as { plan?: string; teambibl?: boolean };
         if (alive && typeof usage.plan === "string") setCurrentPlan(usage.plan);
+        if (alive && usage.teambibl === true) setTeambibl(true);
       } catch {
         // 표시용이라 조용히 넘긴다(버튼은 누를 때 다시 확인한다)
       }
@@ -221,7 +226,10 @@ export default function PricingCards({
           // 월간 전용 플랜은 토글과 무관하게 항상 월간 가격
           const showYearly = isYearly && !plan.monthlyOnly;
           const price = isFree ? 0 : showYearly ? plan.yearlyMonthlyPrice : plan.monthlyPrice;
-          const isCurrent = signedIn === true && currentPlan === plan.planKey;
+          // 팀비블 멤버: TEAM BIBL 카드(planKey business = TEAMBIBL_SITE_PLAN)만 현재 플랜, 나머지는 멤버십에 포함
+          const isCurrent =
+            signedIn === true && (teambibl ? plan.planKey === TEAMBIBL_SITE_PLAN : currentPlan === plan.planKey);
+          const isIncluded = signedIn === true && teambibl && !isCurrent;
           const ctaClass = buttonClass({
             variant: plan.featured ? "primary" : "secondary",
             size: "lg",
@@ -319,6 +327,10 @@ export default function PricingCards({
                 {isCurrent ? (
                   <button type="button" disabled className={CURRENT_PLAN}>
                     현재 플랜
+                  </button>
+                ) : isIncluded ? (
+                  <button type="button" disabled className={CURRENT_PLAN}>
+                    팀비블 멤버십에 포함
                   </button>
                 ) : plan.externalUrl?.startsWith("/") ? (
                   <>

@@ -2,6 +2,7 @@
  * 비블 스터디 열람 권한 (소유자 요청 2026-12-09).
  * - 썸네일 스터디: 로그인한 회원 누구나
  * - 원고 스터디: 유료 요금제 회원 · 팀비블 수강생 · 운영진
+ *   (팀비블 멤버십 회원은 currentUser().plan 이 가장 높은 유료 요금제로 오므로 PAID_PLANS 에서 열린다, auth.ts getPlanAccess)
  * 팀비블 수강생을 빼려면 getStudyAccess 의 isTeambiblMember 줄만 지운다.
  */
 import "server-only";

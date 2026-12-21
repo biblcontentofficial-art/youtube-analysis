@@ -9,6 +9,7 @@
  * - pro: 월별 (search:m:{userId}:{YYYY-MM})
  * - team(팀비블): 하루 한도만(일별 키로 제한, 월별 키는 관리자 통계용으로 세기만 함)
  * - business/admin: 월별 (무제한, 통계용)
+ * 요금제는 auth.ts getPlanAccess 가 정한다. 팀비블 멤버십(월 정기결제)이 유효하면 business 로 본다.
  */
 
 import { auth, currentUser } from "@/lib/auth";
@@ -136,14 +137,19 @@ function secondsUntilNextMonth(): number {
   return Math.max(Math.floor((next.getTime() - now.getTime()) / 1000), 1);
 }
 
-export async function getUserPlan(): Promise<PlanKey> {
+/** 로그인 사용자의 기능 요금제(auth.ts getPlanAccess: 팀비블 멤버면 가장 높은 유료 요금제)와 팀비블 여부 */
+async function getPlanState(): Promise<{ plan: PlanKey; teambibl: boolean }> {
   try {
     const user = await currentUser();
     const plan = (user?.plan as PlanKey) ?? "free";
-    return plan in PLANS ? plan : "free";
+    return { plan: plan in PLANS ? plan : "free", teambibl: !!user?.teambibl };
   } catch {
-    return "free";
+    return { plan: "free", teambibl: false };
   }
+}
+
+export async function getUserPlan(): Promise<PlanKey> {
+  return (await getPlanState()).plan;
 }
 
 async function getServerUserId(): Promise<string | null> {
@@ -170,9 +176,12 @@ function getCookieCount(): number {
 export type UsageResult = {
   used: number;
   limit: number;
+  /** 기능 요금제(팀비블 멤버면 가장 높은 유료 요금제) */
   plan: PlanKey;
   isMonthly: boolean;
   unlimited: boolean;
+  /** 팀비블 멤버십으로 이용 중인지(요금제 화면이 업그레이드를 권하지 않게) */
+  teambibl: boolean;
 };
 
 export async function getSearchUsage(): Promise<UsageResult> {
@@ -180,10 +189,10 @@ export async function getSearchUsage(): Promise<UsageResult> {
 
   if (!userId) {
     const used = getCookieCount();
-    return { used, limit: PLANS.free.dailySearchLimit!, plan: "free", isMonthly: false, unlimited: false };
+    return { used, limit: PLANS.free.dailySearchLimit!, plan: "free", isMonthly: false, unlimited: false, teambibl: false };
   }
 
-  const plan = await getUserPlan();
+  const { plan, teambibl } = await getPlanState();
   const planData = PLANS[plan];
   const r = await getRedis();
 
@@ -195,26 +204,26 @@ export async function getSearchUsage(): Promise<UsageResult> {
     if (r) {
       try { bonus = await r.get<number>(`ref:bonus:${userId}`) ?? 0; } catch {}
     }
-    return { used, limit: planData.dailySearchLimit! + bonus, plan, isMonthly: false, unlimited: false };
+    return { used, limit: planData.dailySearchLimit! + bonus, plan, isMonthly: false, unlimited: false, teambibl };
   }
 
   // 팀비블: 하루 한도만(월 한도 없음)
   if (planData.monthlySearchLimit === null && planData.dailySearchLimit !== null) {
     const used = await getCount(dailyKey(userId), r);
-    return { used, limit: planData.dailySearchLimit, plan, isMonthly: false, unlimited: false };
+    return { used, limit: planData.dailySearchLimit, plan, isMonthly: false, unlimited: false, teambibl };
   }
 
   // Business/Admin: 무제한 (통계용 월별 카운트)
   if (planData.monthlySearchLimit === null && planData.dailySearchLimit === null) {
     const key = monthlyKey(userId);
     const used = await getCount(key, r);
-    return { used, limit: 9999, plan, isMonthly: true, unlimited: true };
+    return { used, limit: 9999, plan, isMonthly: true, unlimited: true, teambibl };
   }
 
   // Starter/Pro: 월별 추적 (+ Starter는 일별도 체크)
   const mKey = monthlyKey(userId);
   const used = await getCount(mKey, r);
-  return { used, limit: planData.monthlySearchLimit!, plan, isMonthly: true, unlimited: false };
+  return { used, limit: planData.monthlySearchLimit!, plan, isMonthly: true, unlimited: false, teambibl };
 }
 
 // 글로벌 일별 검색 카운터 키 (모든 플랜 합산 — YouTube API 사용량 추적용)

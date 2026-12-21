@@ -86,7 +86,7 @@ export function renewedPeriod(prevEnd: string | Date | null, now: Date): { perio
 }
 
 /**
- * 멤버십으로 VOD 가 열리는지(강의실 courseAccess 가 이 함수 하나만 쓴다).
+ * 멤버십이 지금 유효한지. 강의실(courseAccess)과 사이트 요금제 판정(auth.ts getPlanAccess)이 이 함수 하나만 쓴다.
  * active·canceled 는 이번 기간 끝까지, past_due 는 기간 끝 + GRACE_DAYS 까지(결제를 다시 시도하는 동안).
  */
 export function membershipOpensVod(
@@ -99,6 +99,21 @@ export function membershipOpensVod(
   if (m.status === "active" || m.status === "canceled") return end > now;
   if (m.status === "past_due") return end + TEAMBIBL_GRACE_DAYS * DAY_MS > now;
   return false;
+}
+
+/**
+ * 팀비블 멤버가 사이트 기능(트렌드 서치·콘텐츠 스터디 등)을 쓸 때의 요금제 = 가장 높은 유료 요금제
+ * (stripe.ts PLANS.business, 요금제 화면의 TEAM BIBL 카드). 소유자 요청 2026-12-21.
+ */
+export const TEAMBIBL_SITE_PLAN = "business";
+
+/**
+ * 기능을 열 때 쓰는 요금제. 멤버십이 유효하면(membershipOpensVod) TEAMBIBL_SITE_PLAN, 아니면 사이트 요금제 그대로.
+ * 관리자(admin)는 더 높아서 그대로 둔다. profiles.plan·subscriptions 는 바꾸지 않는다(사이트 요금제 결제 크론이 그 표로 청구한다).
+ */
+export function planWithTeambibl(sitePlan: string, teambiblValid: boolean): string {
+  if (!teambiblValid || sitePlan === "admin") return sitePlan;
+  return TEAMBIBL_SITE_PLAN;
 }
 
 /**

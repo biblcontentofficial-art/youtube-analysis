@@ -80,6 +80,7 @@ export default async function TeambiblPaymentPage({ searchParams }: { searchPara
             <li>매주 1회 30분 1:1 컨설팅</li>
             <li>매월 오프라인 모임(수원)</li>
             <li>팀비블 VOD 강의실 (이용 기간 동안)</li>
+            <li>유튜브 트렌드 서치·콘텐츠 스터디 전체 이용 (이용 기간 동안)</li>
           </ul>
         </div>
 

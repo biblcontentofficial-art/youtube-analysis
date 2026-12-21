@@ -3,7 +3,7 @@
  * 로컬 미리보기(/ux-preview/r01-mypage)가 고정 데이터로 같은 화면을 그린다.
  * 근거: DESIGN.md 7.3 마이페이지 · 6.4 섹션 헤더 · 6.7 앱 카드 · 6.12 배지 · 6.13 상태 메시지 · 6.23 사용량 막대
  *
- * 섹션: PLAN(플랜·남은 횟수·결제) · MEMBERSHIP(팀비블 월 멤버십, 멤버십 행이 있는 회원만) · CLASSROOM(내 강의, 팀비블 VOD 를 볼 수 있거나 볼 수 있었던 회원만) · USAGE(영상·채널 검색·영상 기획 초안·썸네일 공통점 정리 사용량, 최근 검색) · INVITE(친구 초대) · ACCOUNT(계정·로그아웃·구독 취소)
+ * 섹션: PLAN(플랜·남은 횟수·결제, 팀비블 멤버는 '팀비블 멤버십'으로 모든 기능) · MEMBERSHIP(팀비블 월 멤버십, 멤버십 행이 있는 회원만) · CLASSROOM(내 강의, 팀비블 VOD 를 볼 수 있거나 볼 수 있었던 회원만) · USAGE(영상·채널 검색·영상 기획 초안·썸네일 공통점 정리 사용량, 최근 검색) · INVITE(친구 초대) · ACCOUNT(계정·로그아웃·구독 취소)
  * 계정 삭제는 ACCOUNT 카드 아래에 따로 negative 글자 버튼으로 둔다.
  * 제목 단계: h1 마이페이지 → 섹션 캡션(role=heading level 2, SectionHeader 가 span 으로 감싸므로) → 카드 제목 h3.
  */
@@ -86,6 +86,8 @@ export default function MyPageView({
   paymentSuccess,
   user,
   plan,
+  sitePlan,
+  teambibl = false,
   usage,
   chUsage,
   aiUsage,
@@ -102,7 +104,12 @@ export default function MyPageView({
 }: {
   paymentSuccess: boolean;
   user: { firstName?: string | null; email?: string | null } | null;
+  /** 기능 요금제(auth.ts getPlanAccess). 팀비블 멤버면 가장 높은 유료 요금제 */
   plan: string;
+  /** profiles.plan 그대로(사이트 요금제 구독·결제 표시용). 없으면 plan */
+  sitePlan?: string;
+  /** 팀비블 멤버십이 유효한지. 맞으면 현재 플랜 자리에 '팀비블 멤버십'을 보이고 업그레이드를 권하지 않는다 */
+  teambibl?: boolean;
   usage: SearchUsage;
   chUsage: ChannelUsage;
   /** 영상 기획 초안 하루 사용량. 없으면(조회 실패) 줄을 그리지 않는다 */
@@ -126,10 +133,13 @@ export default function MyPageView({
   renderDelete: (hasSubscription: boolean) => ReactNode;
 }) {
   // 플랜 이름은 PLANS 한 곳에서 (team '팀비블', admin 'Admin'). 모르는 키는 그대로 보여 준다.
-  const planName = planLabel(plan);
+  // 팀비블 멤버는 사이트 요금제와 상관없이 멤버십으로 모든 기능을 쓴다(auth.ts getPlanAccess)
+  const site = sitePlan ?? plan;
+  const planName = teambibl ? "팀비블 멤버십" : planLabel(plan);
 
-  const planDesc =
-    plan === "starter"
+  const planDesc = teambibl
+    ? "유튜브 트렌드 서치·콘텐츠 스터디·강의듣기 모두 이용 중"
+    : plan === "starter"
       ? "월 50회 검색 · 결과 100건"
       : plan === "pro"
       ? "월 500회 검색 · 결과 500건"
@@ -142,7 +152,10 @@ export default function MyPageView({
   // 구독 상태를 그대로 보여 준다: active 는 자동 갱신, cancelled 는 해지됨(결제 기간 끝까지 이용).
   const subStatus = subscription?.status;
   const hasSubRow = subStatus === "active" || subStatus === "cancelled";
-  const showBilling = !!subscription?.next_billing_at && plan !== "free" && hasSubRow;
+  // 사이트 요금제 구독(subscriptions)의 결제일이라 사이트 요금제(site)로 본다
+  const showBilling = !!subscription?.next_billing_at && site !== "free" && hasSubRow;
+  // 팀비블 멤버가 사이트 요금제도 결제 중이면 어느 결제인지 이름을 붙인다(위 '팀비블 멤버십'과 헷갈리지 않게)
+  const billingPrefix = teambibl ? `${planLabel(site)} ` : "";
 
   const displayName = user?.firstName || user?.email?.split("@")[0] || "사용자";
   const email = user?.email || "";
@@ -175,7 +188,7 @@ export default function MyPageView({
                 <p className="text-caption text-fg-3">현재 플랜</p>
                 <p className="mt-1 text-h4 font-extrabold text-fg">{planName}</p>
                 {planDesc && <p className="mt-1 text-body-sm text-fg-3">{planDesc}</p>}
-                {plan === "free" && (
+                {!teambibl && plan === "free" && (
                   <Link href="/pricing" className={cx(buttonClass(), "mt-5")}>
                     업그레이드
                   </Link>
@@ -217,6 +230,7 @@ export default function MyPageView({
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                     <div>
                       <p className="text-caption text-fg-3">
+                        {billingPrefix}
                         {subStatus === "cancelled" ? "이용 종료 예정일" : "다음 결제일"}
                       </p>
                       <p className="mt-1 whitespace-nowrap text-ui font-semibold text-fg">

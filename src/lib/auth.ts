@@ -5,6 +5,7 @@
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { cache } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { membershipOpensVod, planWithTeambibl } from "@/lib/teambibl";
 
 // ─── 서버 컴포넌트 / API 라우트에서 사용자 ID 가져오기 ───────────────
 export async function auth(): Promise<{ userId: string | null }> {
@@ -23,7 +24,12 @@ export interface AuthUser {
   email: string;
   firstName: string | null;
   imageUrl: string | null;
+  /** 기능을 열 때 쓰는 요금제(getPlanAccess). 팀비블 멤버면 가장 높은 유료 요금제 */
   plan: string;
+  /** profiles.plan 그대로(사이트 요금제 결제·구독 표시용) */
+  sitePlan: string;
+  /** 팀비블 멤버십이 지금 유효한지 */
+  teambibl: boolean;
 }
 
 export const currentUser = cache(async (): Promise<AuthUser | null> => {
@@ -32,8 +38,8 @@ export const currentUser = cache(async (): Promise<AuthUser | null> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
 
-    // profiles 테이블에서 plan 조회
-    const plan = await getUserPlan(user.id);
+    // 요금제 판정(profiles.plan + 팀비블 멤버십)
+    const access = await getPlanAccess(user.id);
 
     return {
       id: user.id,
@@ -42,7 +48,9 @@ export const currentUser = cache(async (): Promise<AuthUser | null> => {
                  user.user_metadata?.name?.split(" ")[0] ?? null,
       imageUrl: user.user_metadata?.avatar_url ??
                 user.user_metadata?.picture ?? null,
-      plan,
+      plan: access.plan,
+      sitePlan: access.sitePlan,
+      teambibl: access.teambibl,
     };
   } catch {
     return null;
@@ -50,7 +58,36 @@ export const currentUser = cache(async (): Promise<AuthUser | null> => {
 })
 
 // ─── 사용자 플랜 조회 ─────────────────────────────────────────────
+export interface PlanAccess {
+  /** 기능을 열 때 쓰는 요금제 */
+  plan: string;
+  /** profiles.plan 그대로 */
+  sitePlan: string;
+  /** 팀비블 멤버십이 지금 유효한지 */
+  teambibl: boolean;
+}
+
+/**
+ * 요금제를 정하는 한 곳. 검색 횟수(searchLimit·channelLimit)·AI 한도(aiLimit)·브레이크아웃·관심 목록·
+ * 원고 스터디(studyAccess)·관리자 여부까지 모두 currentUser().plan 이나 getUserPlan(userId) 으로 여기를 거친다.
+ *
+ * 팀비블 멤버십(teambibl_memberships)이 유효하면(membershipOpensVod, 강의실과 같은 규칙) 가장 높은 유료 요금제로 본다
+ * (소유자 요청 2026-12-21: 멤버십이면 트렌드 서치·콘텐츠 스터디·강의듣기 모두). profiles.plan·subscriptions 는
+ * 바꾸지 않는다. 사이트 요금제 결제 크론(/api/cron/billing)이 그 표로 카드를 청구하기 때문이다.
+ * 멤버십 표를 못 읽으면(마이그레이션 전 등) 사이트 요금제 그대로.
+ */
+export const getPlanAccess = cache(async (userId: string): Promise<PlanAccess> => {
+  const [sitePlan, teambibl] = await Promise.all([getSitePlan(userId), hasValidTeambibl(userId)]);
+  return { plan: planWithTeambibl(sitePlan, teambibl), sitePlan, teambibl };
+});
+
+/** 기능을 열 때 쓰는 요금제(getPlanAccess 의 plan). API 라우트가 서버에서 요금제를 정할 때 쓴다 */
 export async function getUserPlan(userId: string): Promise<string> {
+  return (await getPlanAccess(userId)).plan;
+}
+
+/** profiles.plan 그대로. 사이트 요금제 결제·구독 표시에만 쓴다(기능 판정은 getUserPlan) */
+export async function getSitePlan(userId: string): Promise<string> {
   const db = getSupabase();
   if (!db) return "free";
 
@@ -63,6 +100,23 @@ export async function getUserPlan(userId: string): Promise<string> {
     return data?.plan ?? "free";
   } catch {
     return "free";
+  }
+}
+
+/** 팀비블 멤버십이 지금 유효한지. 못 읽으면 false */
+async function hasValidTeambibl(userId: string): Promise<boolean> {
+  const db = getSupabase();
+  if (!db) return false;
+  try {
+    const { data, error } = await db
+      .from("teambibl_memberships")
+      .select("status, current_period_end")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error || !data) return false;
+    return membershipOpensVod(data);
+  } catch {
+    return false;
   }
 }
 

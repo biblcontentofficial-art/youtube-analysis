@@ -22,7 +22,9 @@ export default async function MyPage({
   if (!userId) redirect("/sign-in");
 
   const user = await currentUser();
+  // plan = 기능 요금제(팀비블 멤버면 가장 높은 유료 요금제), sitePlan = profiles.plan 그대로(구독·결제 표시용)
   const plan = (user?.plan as string) || "free";
+  const sitePlan = (user?.sitePlan as string) || "free";
 
   let usage = { used: 0, limit: 3, isMonthly: false, unlimited: false };
   try {
@@ -54,6 +56,8 @@ export default async function MyPage({
       paymentSuccess={searchParams.payment === "success"}
       user={user}
       plan={plan}
+      sitePlan={sitePlan}
+      teambibl={!!user?.teambibl}
       usage={usage}
       chUsage={chUsage}
       aiUsage={aiUsage}
