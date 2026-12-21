@@ -48,6 +48,12 @@ export default async function AdminPage() {
         <div className="mb-8">
           <h1 className="text-3xl font-extrabold text-white">관리자 대시보드</h1>
           <p className="text-gray-500 mt-1 text-sm">사용자 현황 및 서비스 통계를 확인합니다.</p>
+          <Link
+            href="/admin/courses"
+            className="mt-3 inline-flex h-11 items-center gap-1.5 text-body-sm font-semibold text-fg transition-colors hover:text-fg-2"
+          >
+            강의 수강 관리(팀비블 VOD) <span aria-hidden="true">→</span>
+          </Link>
         </div>
 
         <AdminDashboard />

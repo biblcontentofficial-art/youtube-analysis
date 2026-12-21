@@ -270,18 +270,23 @@ export async function grantCourseAccess(input: {
   return { email, result: error ? "error" : "pending" };
 }
 
-/** 이메일로 VOD 닫기: 수강 등록은 revoked 로, 아직 옮기지 않은 사전 등록은 지운다 */
+/**
+ * VOD 닫기: 수강 등록은 revoked 로(기록은 남김), 아직 옮기지 않은 사전 등록은 지운다.
+ * userId 를 주면 그 회원의 등록을 바로 닫고(관리자 목록의 행), 없으면 이메일로 회원을 찾는다.
+ */
 export async function revokeCourseAccess(input: {
-  email: string;
+  email?: string | null;
+  userId?: string | null;
   courseSlug: string;
-}): Promise<{ email: string; enrollment: boolean; pending: boolean; error: boolean }> {
-  const email = normalizeEmail(input.email);
+}): Promise<{ enrollment: boolean; pending: boolean; error: boolean }> {
+  const email = input.email ? normalizeEmail(input.email) : "";
   const db = getSupabase();
-  if (!db || !isEmail(email)) return { email, enrollment: false, pending: false, error: true };
+  const byUser = !!input.userId && isUuid(input.userId);
+  if (!db || (!byUser && !isEmail(email))) return { enrollment: false, pending: false, error: true };
   let error = false;
 
   let enrollment = false;
-  const userId = await findUserIdByEmail(email);
+  const userId = byUser ? (input.userId as string) : await findUserIdByEmail(email);
   if (userId) {
     const res = await db
       .from("course_enrollments")
@@ -294,16 +299,20 @@ export async function revokeCourseAccess(input: {
     enrollment = (res.data?.length ?? 0) > 0;
   }
 
-  const pend = await db
-    .from("course_pending_enrollments")
-    .delete()
-    .eq("email", email)
-    .eq("course_slug", input.courseSlug)
-    .is("claimed_at", null)
-    .select("id");
-  if (pend.error) error = true;
+  let pending = false;
+  if (isEmail(email)) {
+    const pend = await db
+      .from("course_pending_enrollments")
+      .delete()
+      .eq("email", email)
+      .eq("course_slug", input.courseSlug)
+      .is("claimed_at", null)
+      .select("id");
+    if (pend.error) error = true;
+    pending = (pend.data?.length ?? 0) > 0;
+  }
 
-  return { email, enrollment, pending: (pend.data?.length ?? 0) > 0, error };
+  return { enrollment, pending, error };
 }
 
 export async function listCourseEnrollments(courseSlug: string): Promise<AdminEnrollment[]> {
