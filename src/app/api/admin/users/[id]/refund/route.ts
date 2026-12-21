@@ -16,6 +16,8 @@ import { updateUserPlan } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "@/lib/adminAuth";
 import { updatePaymentStatus, cancelSubscription } from "@/lib/db";
+import { getSupabase } from "@/lib/supabase";
+import { TEAMBIBL_PLAN } from "@/lib/teambibl";
 
 export async function POST(
   req: NextRequest,
@@ -49,6 +51,16 @@ export async function POST(
     }
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
+
+  // 팀비블 멤버십 결제는 여기서 환불하지 않는다(이 경로는 사이트 구독을 끊고 플랜을 free 로 내린다).
+  // 팀비블은 /admin/courses 의 멤버십 관리(/api/admin/teambibl/membership)에서 멤버십만 끝낸다
+  const db = getSupabase();
+  if (db) {
+    const { data: pay } = await db.from("payments").select("plan").eq("payment_key", paymentKey).maybeSingle();
+    if (pay?.plan === TEAMBIBL_PLAN) {
+      return NextResponse.json({ error: "팀비블 멤버십 결제는 /admin/courses 의 멤버십 관리에서 환불해 주세요" }, { status: 400 });
+    }
   }
 
   // ── Step 1: 토스페이먼츠 결제 취소 API ──

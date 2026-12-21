@@ -8,6 +8,8 @@
  * 2. 결제일이 지난 active 구독(카드 키 있음) → PG별(Toss / PortOne) 결제, 다음 결제일을 원래 결제일 기준 +1달/+12달
  *    결제 실패는 매일 다시 시도하고, 결제일부터 GRACE_DAYS 가 지나도 실패하면 플랜 free + expired.
  * 3. 실패·만료·점검 결과가 있으면 소유자에게 요약 메일.
+ * 팀비블 멤버십(teambibl_memberships, 월 490,000원)은 따로 돈다(src/lib/teambiblBilling.ts runTeambiblBilling).
+ *   사이트 요금제 구독·플랜은 건드리지 않고, 결과 줄만 같은 요약 메일에 붙는다.
  *
  * 카드 키가 없는 active 구독(2026-04~11 저장 사고 때 가입한 7명, 일회성 결제)은 건드리지 않는다.
  * 소유자 결정 2026-11-20: "이 사람들은 몇 명 안 되니까 쓰게 두고, 다음 결제자부터 제대로".
@@ -23,6 +25,8 @@ import { PORTONE_PLANS, PORTONE_API_SECRET, PORTONE_BILLING_KEY_PREFIX, PortoneP
 import { insertPayment, SUBSCRIPTION_COLUMNS } from "@/lib/db";
 import { sendBillingAlert } from "@/lib/billingAlert";
 import { verifyBearerToken } from "@/lib/authUtils";
+import { TEAMBIBL_PLAN } from "@/lib/teambibl";
+import { runTeambiblBilling, type TeambiblCronSummary } from "@/lib/teambiblBilling";
 
 export const maxDuration = 60;
 
@@ -55,11 +59,13 @@ async function healthCheck(db: Db): Promise<string[]> {
   }
 
   // 최근 3일 성공 결제 중 구독 행이 없는 회원(구독 저장이 실패한 것)
+  // 팀비블 멤버십 결제는 subscriptions 가 아니라 teambibl_memberships 에 저장하므로 빼고 본다(runTeambiblBilling 이 따로 점검)
   const since = new Date(Date.now() - 3 * DAY_MS).toISOString();
   const { data: pays } = await db
     .from("payments")
     .select("user_id,plan,amount,paid_at")
     .eq("status", "success")
+    .neq("plan", TEAMBIBL_PLAN)
     .gte("paid_at", since);
   const payers = [...new Map((pays ?? []).map((p) => [p.user_id as string, p])).values()];
   if (payers.length) {
@@ -98,6 +104,13 @@ export async function GET(req: NextRequest) {
   // ── 0. 점검 ────────────────────────────────────────────────────────
   const problems = await healthCheck(db).catch((e) => [`점검 자체가 실패: ${String(e)}`]);
 
+  // ── 팀비블 멤버십(따로 도는 정기결제. 사이트 구독 조회가 실패해도 먼저 처리한다) ──
+  const teambibl: TeambiblCronSummary = await runTeambiblBilling(db).catch((e) => ({
+    ended: 0,
+    results: [],
+    mailLines: ["■ 팀비블 멤버십", `팀비블 정기결제 처리 자체가 실패: ${String(e)}`, ""],
+  }));
+
   // ── 1. 해지됐고 기간이 지난 구독 → free 로 다운그레이드 ──────────────────
   const { data: expiredSubs } = await db
     .from("subscriptions")
@@ -126,7 +139,7 @@ export async function GET(req: NextRequest) {
 
   if (error) {
     console.error("[cron/billing] DB 조회 실패:", error);
-    await sendBillingAlert("정기결제 크론 DB 조회 실패", [`${error.code ?? ""} ${error.message}`, ...problems]);
+    await sendBillingAlert("정기결제 크론 DB 조회 실패", [`${error.code ?? ""} ${error.message}`, ...problems, "", ...teambibl.mailLines]);
     return NextResponse.json({ error: "DB error" }, { status: 500 });
   }
 
@@ -157,10 +170,11 @@ export async function GET(req: NextRequest) {
   }
 
   console.log(`[cron/billing] 완료: expired=${expired.length}, charged=${results.length}, graceExpired=${graceExpired.length}`, results);
+  console.log(`[cron/billing] 팀비블: ended=${teambibl.ended}`, teambibl.results);
 
   // ── 3. 알릴 일이 있으면 소유자에게 요약 메일 ─────────────────────────
   const failed = results.filter((r) => !r.status.startsWith("success"));
-  if (problems.length || failed.length) {
+  if (problems.length || failed.length || teambibl.mailLines.length) {
     const lines: string[] = [];
     if (problems.length) lines.push("■ 점검에서 발견된 문제", ...problems, "");
     if (failed.length) {
@@ -171,8 +185,13 @@ export async function GET(req: NextRequest) {
       lines.push("");
     }
     lines.push(`성공 ${results.length - failed.length}건 · 해지 만료 ${expired.length}건`);
+    if (teambibl.mailLines.length) lines.push("", ...teambibl.mailLines);
     await sendBillingAlert(
-      problems.length ? "결제 시스템 점검에서 문제 발견" : `갱신 결제 실패 ${failed.length}건`,
+      problems.length
+        ? "결제 시스템 점검에서 문제 발견"
+        : failed.length
+          ? `갱신 결제 실패 ${failed.length}건`
+          : "팀비블 멤버십 결제 알림",
       lines
     );
   }
@@ -184,6 +203,7 @@ export async function GET(req: NextRequest) {
     graceExpired: graceExpired.length,
     problems: problems.length,
     results,
+    teambibl: { ended: teambibl.ended, results: teambibl.results },
   });
 }
 
