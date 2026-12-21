@@ -2,18 +2,19 @@ import Link from "next/link";
 import TrackVisit from "@/app/_components/TrackVisit";
 import { BottomCTABar } from "@/components/ui/bottom-cta-bar";
 import { buttonClass } from "@/components/ui/button";
-import { ReserveButton, ReserveDialog } from "./_components/Reserve";
+import { TEAMBIBL_CHECKOUT_PATH } from "@/lib/teambibl";
 import ConsultDetail from "./_components/ConsultDetail";
 
 /**
  * 팀비블 1:1 유튜브 컨설팅 상세 페이지 (2026-12-01 리뉴얼)
  * - 본문은 소유자가 피드백 페이지에서 확정한 시안(docs/consult-detail/consult-full.html)을 옮긴 ConsultDetail
  *   (실제 수익 데이터·스튜디오 캡처·후기 캡처·모션). 예전 상세 이미지 7장(public/studio/consulting/1~7.png)은 남겨 둔다.
- * - 4기 마감(소유자 2026-10-21): 신청 버튼은 모두 "5기 사전예약하기" → 같은 페이지 설문 팝업(_components/Reserve.tsx).
- *   Latpeed 결제 주소는 아래 주석(APPLY_URL)에 남겨 둔다.
+ * - 2026-12-21 소유자: 팀비블은 월 490,000원 정기결제 멤버십. 신청 버튼은 모두 결제 화면(/payment/teambibl)으로 간다.
+ *   로그인 안 했으면 로그인 뒤 결제 화면으로 돌아온다(미들웨어 redirect_url).
+ *   5기 사전예약 팝업(_components/Reserve.tsx)과 Latpeed 결제 주소는 쓰지 않지만 되돌릴 때를 위해 남겨 둔다.
  */
 
-// 5기 결제를 다시 열 때 쓴다(지금은 사전예약):
+// 예전 결제(Latpeed). 지금은 bibllab 정기결제(/payment/teambibl)를 쓴다:
 // const APPLY_URL = "https://www.latpeed.com/memberships/6969983ba5c296323a6eb78c/pay/eLjQa";
 
 export default function TeamBiblConsultingPage() {
@@ -31,9 +32,9 @@ export default function TeamBiblConsultingPage() {
           >
             <span aria-hidden="true">←</span> 홈
           </Link>
-          <ReserveButton className={buttonClass({ variant: "secondary", size: "sm" })}>
-            5기 사전예약
-          </ReserveButton>
+          <Link href={TEAMBIBL_CHECKOUT_PATH} prefetch={false} className={buttonClass({ variant: "secondary", size: "sm" })}>
+            월 490,000원 · 시작하기
+          </Link>
         </div>
       </div>
 
@@ -42,11 +43,10 @@ export default function TeamBiblConsultingPage() {
       {/* 하단 고정 신청 바 (데스크톱 한 줄 메뉴 미만: 모바일·태블릿). 본문 신청 버튼이 화면에 보이는 동안은 숨는다.
           카카오 상담 버튼은 globals.css 의 data-bottom-bar 규칙으로 바 위에 뜬다. */}
       <BottomCTABar hideFrom="nav" hideWhenVisible="[data-reserve]">
-        <ReserveButton className={buttonClass({ size: "lg", block: true })}>
-          5기 사전예약하기
-        </ReserveButton>
+        <Link href={TEAMBIBL_CHECKOUT_PATH} prefetch={false} className={buttonClass({ size: "lg", block: true })}>
+          팀비블 시작하기 · 월 490,000원
+        </Link>
       </BottomCTABar>
-      <ReserveDialog />
     </main>
   );
 }

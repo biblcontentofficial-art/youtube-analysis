@@ -12,6 +12,7 @@ import {
 import { Logo } from "@/components/ui/logo";
 import { buttonClass, cx } from "@/components/ui/button";
 import { WarningIcon } from "@/components/ui/icons";
+import { safeNextPath } from "@/lib/safeRedirect";
 
 // 로그인 실패·취소 안내(auth/callback 이 ?error= 로 돌려보낸다). 고정 문장만 보여 준다
 const ERROR_MESSAGES: Record<string, string> = {
@@ -40,6 +41,8 @@ export default function SignInForm() {
   const [hasRef, setHasRef] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [consentRestored, setConsentRestored] = useState(false);
+  // 로그인 뒤 돌아갈 곳(?redirect_url= 또는 ?next=, 같은 사이트 경로만). 없으면 /search
+  const [nextPath, setNextPath] = useState("/search");
 
   const requiredOk = agreeTerms && agreePrivacy;
   const allChecked = agreeTerms && agreePrivacy && marketingOk;
@@ -60,6 +63,7 @@ export default function SignInForm() {
     const err = params.get("error");
     if (err && ERROR_MESSAGES[err]) setErrorMsg(ERROR_MESSAGES[err]);
     if (params.get("ref")) setHasRef(true);
+    setNextPath(safeNextPath(params.get("redirect_url") ?? params.get("next")));
 
     try {
       const saved = window.sessionStorage.getItem(CONSENT_KEY);
@@ -136,7 +140,8 @@ export default function SignInForm() {
       // 추천 코드가 URL에 있으면 auth callback으로 전달
       const urlParams = new URLSearchParams(window.location.search);
       const ref = urlParams.get("ref");
-      const callbackUrl = `${window.location.origin}/auth/callback?next=/search${ref ? `&ref=${ref}` : ""}&mkt=${marketingOk ? 1 : 0}`;
+      const next = safeNextPath(urlParams.get("redirect_url") ?? urlParams.get("next"));
+      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}${ref ? `&ref=${ref}` : ""}&mkt=${marketingOk ? 1 : 0}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
@@ -188,10 +193,10 @@ export default function SignInForm() {
             <>
               <h1 className="text-center text-h4 text-fg">이미 로그인되어 있습니다</h1>
               <Link
-                href="/search"
+                href={nextPath}
                 className={cx(buttonClass({ variant: "secondary", size: "lg", block: true }), "mt-6")}
               >
-                검색으로
+                {nextPath === "/search" ? "검색으로" : "이어서 하기"}
               </Link>
             </>
           ) : step === "consent" ? (

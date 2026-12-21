@@ -128,8 +128,11 @@ export default async function middleware(req: NextRequest) {
   if (isProtectedRoute(req.nextUrl.pathname) && !req.nextUrl.pathname.startsWith("/api/")) {
     const user = await getMiddlewareUser(req);
     if (!user) {
+      // 로그인 뒤 원래 주소로 돌아오게 redirect_url 에 경로를 담는다(로그인 화면·auth/callback 이 같은 사이트 경로만 받는다)
       const url = req.nextUrl.clone();
       url.pathname = "/sign-in";
+      url.search = "";
+      url.searchParams.set("redirect_url", `${req.nextUrl.pathname}${req.nextUrl.search}`);
       return NextResponse.redirect(url);
     }
   }

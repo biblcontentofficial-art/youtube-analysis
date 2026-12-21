@@ -12,6 +12,8 @@
  */
 
 export const TEAMBIBL_PLAN = "teambibl";
+/** 결제 화면(로그인 안 했으면 미들웨어가 로그인 뒤 여기로 돌려보낸다) */
+export const TEAMBIBL_CHECKOUT_PATH = "/payment/teambibl";
 export const TEAMBIBL_MONTHLY_AMOUNT = 490_000;
 export const TEAMBIBL_PRODUCT_NAME = "팀비블 1:1 유튜브 컨설팅 멤버십";
 export const TEAMBIBL_ORDER_NAME = `${TEAMBIBL_PRODUCT_NAME} (월간)`;

@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { migrateExistingUser } from "@/lib/auth";
+import { safeNextPath } from "@/lib/safeRedirect";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/search";
+  // 같은 사이트 경로만(다른 사이트로 빠지는 값은 /search). 결제 화면처럼 로그인 전에 있던 곳으로 돌려보낸다
+  const next = safeNextPath(searchParams.get("next"));
   const refCode = searchParams.get("ref");
 
   if (!code) {
