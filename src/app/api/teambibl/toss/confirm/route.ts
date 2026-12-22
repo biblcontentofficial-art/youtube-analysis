@@ -23,7 +23,8 @@ import {
   tossIssueBillingKey,
   withCheckoutLock,
 } from "@/lib/teambiblBilling";
-import { sendTeambiblWelcome } from "@/lib/teambiblWelcome";
+import { takePhone } from "@/lib/teambiblContact";
+import { sendTeambiblKakao, sendTeambiblWelcome } from "@/lib/teambiblWelcome";
 
 export const dynamic = "force-dynamic";
 // 빌링키 발급 + 청구 + 저장(실패하면 세 번까지 다시)이 한 번에 끝나야 한다. 기본 시간 제한에 걸려 중간에 끊기지 않게
@@ -114,8 +115,14 @@ export async function GET(req: NextRequest) {
       paidAt: new Date(),
       orderId,
     });
-    // 멤버십이 열렸으면 구매자에게 이용 안내 메일(실패해도 결제 흐름은 그대로, 5초까지만 기다린다)
-    if (saved) await sendTeambiblWelcome({ userId, email: user?.email ?? "", orderId });
+    // 멤버십이 열렸으면 구매자에게 이용 안내 메일과 카카오톡(실패해도 결제 흐름은 그대로, 함께 보내 몇 초까지만 기다린다)
+    const phone = await takePhone(userId);
+    if (saved) {
+      await Promise.all([
+        sendTeambiblWelcome({ userId, email: user?.email ?? "", orderId }),
+        sendTeambiblKakao({ userId, phone, orderId }),
+      ]);
+    }
     return saved ? `${PAGE}/done` : `${PAGE}?error=saved`;
   });
 

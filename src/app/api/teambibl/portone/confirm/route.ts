@@ -21,7 +21,7 @@ import {
   portoneFirstPaymentId,
   withCheckoutLock,
 } from "@/lib/teambiblBilling";
-import { sendTeambiblWelcome } from "@/lib/teambiblWelcome";
+import { sendTeambiblKakao, sendTeambiblWelcome } from "@/lib/teambiblWelcome";
 
 export const dynamic = "force-dynamic";
 // 청구 + 저장(실패하면 세 번까지 다시)이 한 번에 끝나야 한다
@@ -110,8 +110,13 @@ export async function POST(req: NextRequest) {
       paidAt: new Date(),
       orderId: paymentId,
     });
-    // 멤버십이 열렸으면 구매자에게 이용 안내 메일(실패해도 결제 흐름은 그대로, 5초까지만 기다린다)
-    if (saved) await sendTeambiblWelcome({ userId, email: user?.email ?? "", orderId: paymentId });
+    // 멤버십이 열렸으면 구매자에게 이용 안내 메일과 카카오톡(실패해도 결제 흐름은 그대로, 함께 보내 몇 초까지만 기다린다)
+    if (saved) {
+      await Promise.all([
+        sendTeambiblWelcome({ userId, email: user?.email ?? "", orderId: paymentId }),
+        sendTeambiblKakao({ userId, phone: str(body.customerPhone, 20), orderId: paymentId }),
+      ]);
+    }
     return { status: 200, body: { ok: true, saved, next: saved ? DONE : "/payment/teambibl?error=saved" } };
   });
 

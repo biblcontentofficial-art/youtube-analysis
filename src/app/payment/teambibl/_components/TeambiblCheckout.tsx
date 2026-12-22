@@ -42,6 +42,8 @@ interface Props {
   dayMayShift: boolean;
   /** 지금 결제하면 첫 이용 기간이 끝나는 날(= 다음 결제일) '2027년 1월 21일' */
   firstPeriodEnd: string;
+  /** 결제 뒤 카카오톡 이용 안내를 보낼 수 있으면 토스 결제에서도 휴대폰 번호를 받는다 */
+  kakaoGuide: boolean;
 }
 
 function NoticeRow({ label, children }: { label: string; children: ReactNode }) {
@@ -85,7 +87,7 @@ function InAppHint() {
   );
 }
 
-export default function TeambiblCheckout({ userId, userEmail, userName, method, isTest, dayLabel, dayMayShift, firstPeriodEnd }: Props) {
+export default function TeambiblCheckout({ userId, userEmail, userName, method, isTest, dayLabel, dayMayShift, firstPeriodEnd, kakaoGuide }: Props) {
   const consentId = useId();
   const [agreed, setAgreed] = useState(false);
   const [needAgree, setNeedAgree] = useState(false);
@@ -113,7 +115,23 @@ export default function TeambiblCheckout({ userId, userEmail, userName, method, 
     return false;
   }
 
-  function goToss() {
+  async function goToss() {
+    if (kakaoGuide) {
+      if (!/^01[016789][0-9]{7,8}$/.test(phone.replace(/[^0-9]/g, ""))) {
+        setFormError("이용 안내를 받을 휴대폰 번호를 넣어 주세요.");
+        document.getElementById("tb-phone")?.focus();
+        return;
+      }
+      setFormError("");
+      setLoading(true);
+      // 번호 보관이 안 되거나 늦어도 결제는 그대로 이어 간다(안내 메일은 따로 나간다)
+      await fetch("/api/teambibl/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+        signal: AbortSignal.timeout(4000),
+      }).catch(() => undefined);
+    }
     setLoading(true);
     window.location.href = "/api/toss/billing/page?plan=teambibl";
   }
@@ -187,7 +205,7 @@ export default function TeambiblCheckout({ userId, userEmail, userName, method, 
 
   function onPay() {
     if (loading || !method || !requireAgree()) return;
-    if (method === "toss") goToss();
+    if (method === "toss") void goToss();
     else void payCard();
   }
 
@@ -217,14 +235,16 @@ export default function TeambiblCheckout({ userId, userEmail, userName, method, 
           </p>
         )}
 
-        {method === "card" && (
+        {(method === "card" || (method === "toss" && kakaoGuide)) && (
           <div className="mt-4 space-y-3">
-            <div>
-              <label htmlFor="tb-name" className="mb-1.5 block text-caption font-semibold text-toss-ink-2">
-                이름
-              </label>
-              <input id="tb-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={TOSS_INPUT} />
-            </div>
+            {method === "card" && (
+              <div>
+                <label htmlFor="tb-name" className="mb-1.5 block text-caption font-semibold text-toss-ink-2">
+                  이름
+                </label>
+                <input id="tb-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={TOSS_INPUT} />
+              </div>
+            )}
             <div>
               <label htmlFor="tb-phone" className="mb-1.5 block text-caption font-semibold text-toss-ink-2">
                 휴대폰 번호
@@ -237,8 +257,14 @@ export default function TeambiblCheckout({ userId, userEmail, userName, method, 
                 placeholder="01012345678"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
+                aria-describedby={kakaoGuide ? "tb-phone-help" : undefined}
                 className={TOSS_INPUT}
               />
+              {kakaoGuide && (
+                <p id="tb-phone-help" className="mt-1.5 text-caption text-toss-ink-3">
+                  결제가 끝나면 이 번호로 강의실과 단톡방 이용 안내를 카카오톡으로 보냅니다.
+                </p>
+              )}
             </div>
             {formError && (
               <p role="alert" className="text-caption text-toss-red">

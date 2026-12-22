@@ -22,6 +22,7 @@ import {
   won,
   type MembershipRow,
 } from "@/lib/teambibl";
+import { teambiblKakaoReady } from "@/lib/teambiblWelcome";
 import TeambiblCheckout, { type CheckoutMethod } from "./TeambiblCheckout";
 import {
   KAKAO_CHAT_URL,
@@ -328,6 +329,7 @@ export default function PaymentView({
           dayLabel={monthlyDayLabel(now)}
           dayMayShift={billingDayMayShift(now)}
           firstPeriodEnd={formatKoDay(periodEnd)}
+          kakaoGuide={teambiblKakaoReady()}
         />
 
         <div className="border-t border-toss-line bg-toss-fill px-5 py-4 text-center text-caption text-toss-ink-3 sm:px-7">

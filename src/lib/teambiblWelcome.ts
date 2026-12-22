@@ -13,6 +13,7 @@
 
 import nodemailer from "nodemailer";
 import { sendBillingAlert } from "./billingAlert";
+import { normalizePhone, sendSolapi, solapiReady, solapiSender } from "./solapi";
 import { getSupabase } from "./supabase";
 
 const DEFAULT_SUBJECT = "[필독] 팀 비블 이용방법을 안내드리겠습니다.";
@@ -147,6 +148,67 @@ export async function sendTeambiblWelcome(p: {
     }
   } catch (e) {
     console.error("[teambiblWelcome] 안내 발송 처리 실패:", e);
+  }
+  return result;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 카카오톡 안내(알림톡). 메일과 같은 때(첫 결제로 멤버십이 열렸을 때) 한 통.
+// 본문은 카카오가 승인한 템플릿에 들어 있어 코드에는 문구도 단톡방 주소도 없다.
+//   SOLAPI_KAKAO_PFID            솔라피에 연동한 카카오톡 채널 ID
+//   SOLAPI_TEAMBIBL_TEMPLATE_ID  승인된 알림톡 템플릿 ID
+// 카카오톡으로 받지 못하는 번호면 SOLAPI_SENDER 가 있을 때만 문자로 대신 간다.
+// ─────────────────────────────────────────────────────────────
+
+export type KakaoResult = "sent" | "off" | "no_phone" | "failed";
+
+/** 카카오톡 안내를 보낼 설정이 다 있는지. false 면 결제 화면도 휴대폰 번호를 묻지 않는다 */
+export function teambiblKakaoReady(): boolean {
+  return solapiReady() && !!process.env.SOLAPI_KAKAO_PFID && !!process.env.SOLAPI_TEAMBIBL_TEMPLATE_ID;
+}
+
+/** 구매자 휴대폰으로 카카오톡 안내를 보낸다. 절대 throw 하지 않는다. 설정이 없으면 조용히 넘어간다 */
+export async function sendTeambiblKakao(p: {
+  userId: string;
+  phone?: string;
+  orderId?: string;
+  quiet?: boolean;
+}): Promise<KakaoResult> {
+  if (!teambiblKakaoReady()) return "off";
+  let result: KakaoResult = "failed";
+  let reason = "";
+  try {
+    const to = normalizePhone(p.phone ?? "");
+    if (!to) {
+      result = "no_phone";
+      reason = "구매자 휴대폰 번호를 알 수 없습니다.";
+    } else {
+      const from = solapiSender();
+      const r = await sendSolapi({
+        to,
+        ...(from ? { from } : {}),
+        kakaoOptions: {
+          pfId: process.env.SOLAPI_KAKAO_PFID ?? "",
+          templateId: process.env.SOLAPI_TEAMBIBL_TEMPLATE_ID ?? "",
+          variables: {},
+          disableSms: !from,
+        },
+      });
+      result = r.ok ? "sent" : "failed";
+      if (!r.ok) reason = r.reason;
+    }
+    console.log(`[TEAMBIBL KAKAO] ${result} · 회원 ${p.userId}${p.orderId ? ` · ${p.orderId}` : ""}${reason ? ` · ${reason}` : ""}`);
+    if (result !== "sent" && !p.quiet) {
+      await sendBillingAlert("팀비블 구매 안내 카카오톡이 나가지 않았습니다", [
+        `회원 ID: ${p.userId}`,
+        ...(p.orderId ? [`주문번호: ${p.orderId}`] : []),
+        `이유: ${reason}`,
+        "",
+        "결제와 멤버십은 정상입니다. 안내 메일은 따로 나갑니다.",
+      ]);
+    }
+  } catch (e) {
+    console.error("[teambiblWelcome] 카카오톡 안내 처리 실패:", e);
   }
   return result;
 }

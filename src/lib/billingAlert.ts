@@ -6,6 +6,7 @@
  */
 
 import nodemailer from "nodemailer";
+import { normalizePhone, sendSolapi, solapiReady, solapiSender } from "./solapi";
 
 const ALERT_TO = "bibl.content.official@gmail.com";
 
@@ -110,6 +111,20 @@ export function paymentNoticeMail(p: PaymentNotice): { subject: string; lines: s
 }
 
 /**
+ * 소유자 휴대폰으로 결제 문자 한 통(소유자 요청 2026-12-22: "결제되면 결제내역이 바로 알림이 왔으면").
+ * PAYMENT_NOTICE_PHONE 과 솔라피 키·발신번호가 모두 있을 때만 보낸다. 실패는 로그만 남긴다(메일이 따로 간다)
+ */
+async function textOwner(p: PaymentNotice): Promise<void> {
+  const to = normalizePhone(process.env.PAYMENT_NOTICE_PHONE ?? "");
+  const from = solapiSender();
+  if (!to || !from || !solapiReady()) return;
+  const label = PLAN_LABELS[p.plan] ?? p.plan;
+  const won = `${Number(p.amount || 0).toLocaleString("ko-KR")}원`;
+  const r = await sendSolapi({ to, from, text: [`[비블랩] ${label} ${won} 결제`, p.email].filter(Boolean).join("\n") });
+  if (!r.ok) console.error("[billingAlert] 결제 문자 발송 실패:", r.reason);
+}
+
+/**
  * 결제 발생 알림 메일을 보낸다. 절대 throw 하지 않고, 메일이 늦어도 PAYMENT_NOTICE_WAIT_MS 까지만 기다린다
  * (결제 뒤 저장 단계가 메일 때문에 밀리지 않게).
  */
@@ -119,7 +134,7 @@ export async function sendPaymentNotice(p: PaymentNotice): Promise<void> {
     console.log(`[PAYMENT NOTICE] ${subject} · ${p.orderId}`);
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([
-      deliver("비블랩 결제 발생", subject, lines, PAYMENT_NOTICE_WAIT_MS),
+      Promise.all([deliver("비블랩 결제 발생", subject, lines, PAYMENT_NOTICE_WAIT_MS), textOwner(p)]).then(() => undefined),
       new Promise<void>((resolve) => {
         timer = setTimeout(resolve, PAYMENT_NOTICE_WAIT_MS);
       }),
