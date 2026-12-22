@@ -208,7 +208,8 @@
     "shot": "몸 옆모습 그림과 한 부위를 가리키는 한의사, 부위 이름은 가리게"
    }
   ],
-  "image": "/study/009.jpg"
+  "image": "/study/009.jpg",
+  "avatar": "/study/ch/009.jpg"
  },
  {
   "no": 8,
@@ -410,7 +411,8 @@
     "shot": "진료비 영수증에서 보험 적용 표로 화살표, 옆에 설명하는 한의사와 한마디"
    }
   ],
-  "image": "/study/008.jpg"
+  "image": "/study/008.jpg",
+  "avatar": "/study/ch/008.jpg"
  },
  {
   "no": 7,
@@ -612,7 +614,8 @@
     "shot": "개원한 한의원 간판과 입구"
    }
   ],
-  "image": "/study/007.jpg"
+  "image": "/study/007.jpg",
+  "avatar": "/study/ch/007.jpg"
  },
  {
   "no": 6,
@@ -823,7 +826,8 @@
     "shot": "옆에서 본 앉은 자세를 화면 가득, 고칠 부위만 가리게"
    }
   ],
-  "image": "/study/006.jpg"
+  "image": "/study/006.jpg",
+  "avatar": "/study/ch/006.jpg"
  },
  {
   "no": 5,
@@ -1025,7 +1029,8 @@
     "shot": "옆으로 선 사람을 보며 AI 안경을 쓰는 한의사, 왼쪽 위에 뉴스 화면"
    }
   ],
-  "image": "/study/005.jpg"
+  "image": "/study/005.jpg",
+  "avatar": "/study/ch/005.jpg"
  },
  {
   "no": 4,
@@ -1260,7 +1265,8 @@
     "shot": "치료실 = 집에서 하는 자세, 가린 그림을 든 한의사"
    }
   ],
-  "image": "/study/004.jpg"
+  "image": "/study/004.jpg",
+  "avatar": "/study/ch/004.jpg"
  },
  {
   "no": 3,
@@ -1462,7 +1468,8 @@
     "shot": "의자에서 허리 짚고 일어나는 모습, 혼잣말 '운동할 시간은 없는데...'"
    }
   ],
-  "image": "/study/003.jpg"
+  "image": "/study/003.jpg",
+  "avatar": "/study/ch/003.jpg"
  },
  {
   "no": 2,
@@ -1655,7 +1662,8 @@
     "shot": "바르게 앉은 옆모습, 한의사 직함"
    }
   ],
-  "image": "/study/002.jpg"
+  "image": "/study/002.jpg",
+  "avatar": "/study/ch/002.jpg"
  },
  {
   "no": 1,
@@ -1866,6 +1874,7 @@
     "shot": "얼굴과 한의사 직함"
    }
   ],
-  "image": "/study/001.jpg"
+  "image": "/study/001.jpg",
+  "avatar": "/study/ch/001.jpg"
  }
 ]

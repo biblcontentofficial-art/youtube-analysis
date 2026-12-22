@@ -4,26 +4,64 @@
  */
 import { SectionHeader } from "@/components/ui/section-header";
 import { cx } from "@/components/ui/button";
-import type { StudyEpisode, StudyTopic, TopicHistoryItem } from "@/lib/study";
+import type { StudyEpisode, StudyTopic, StudyVideo, TopicHistoryItem } from "@/lib/study";
 import TopicExplorer from "./TopicExplorer";
 import EpisodeList from "./EpisodeList";
 
 /** '100.3만' → 숫자는 흰색, 단위는 실버 */
-function Stat({ label, value }: { label: string; value: string }) {
+function Num({ value }: { value: string }) {
   const m = value.match(/^([\d.,]+)(.*)$/);
+  return m ? (
+    <>
+      {m[1]}
+      <span className="text-silver">{m[2]}</span>
+    </>
+  ) : (
+    <>{value}</>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-l border-line px-4 py-4 first:border-l-0 first:pl-0 lg:border-l-0 lg:border-t lg:px-0 lg:py-5">
       <dd className="tnum text-title text-fg md:text-h3">
-        {m ? (
-          <>
-            {m[1]}
-            <span className="text-silver">{m[2]}</span>
-          </>
-        ) : (
-          value
-        )}
+        <Num value={value} />
       </dd>
       <dt className="mt-1 text-caption text-fg-3">{label}</dt>
+    </div>
+  );
+}
+
+/** 썸네일 바로 아래: 채널 프로필 사진과 구독자·조회수를 크게(소유자 요청 2026-12-22) */
+function ChannelBand({ video, avatar }: { video: StudyVideo; avatar?: string }) {
+  return (
+    <div className="mt-5 flex flex-col gap-5 md:mt-6 md:flex-row md:items-center md:justify-between md:gap-8 lg:flex-col lg:items-stretch lg:gap-5 nav:flex-row nav:items-center nav:gap-8">
+      <div className="flex min-w-0 items-center gap-4">
+        {avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={avatar}
+            alt={`${video.channel} 채널 프로필 사진`}
+            width={240}
+            height={240}
+            className="size-16 shrink-0 rounded-full border border-line md:size-20 nav:size-24"
+          />
+        ) : null}
+        <p className="min-w-0 break-keep text-lead font-bold leading-snug text-fg [overflow-wrap:anywhere]">{video.channel}</p>
+      </div>
+      <dl className="grid shrink-0 grid-cols-2 gap-x-8 md:flex md:gap-x-10">
+        {[
+          { label: "구독자", value: video.subs },
+          { label: "조회수", value: video.views },
+        ].map((s) => (
+          <div key={s.label} className="flex flex-col">
+            <dt className="text-body-sm font-semibold text-fg-3">{s.label}</dt>
+            <dd className="whitespace-nowrap text-h2 text-fg nav:text-h1">
+              <Num value={s.value} />
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
@@ -48,13 +86,16 @@ export default function ThumbStudy({
         aria-labelledby="study-video"
         className="grid gap-8 py-8 md:py-10 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-10"
       >
-        <figure className="relative self-start overflow-hidden rounded-panel border border-line bg-surface-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={episode.image} alt={v.alt} width={1280} height={720} className="h-auto w-full" />
-          <span className="tnum absolute bottom-3 right-3 rounded-md bg-canvas/80 px-1.5 py-0.5 text-caption font-semibold text-fg">
-            {v.duration}
-          </span>
-        </figure>
+        <div className="min-w-0 self-start">
+          <figure className="relative overflow-hidden rounded-panel border border-line bg-surface-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={episode.image} alt={v.alt} width={1280} height={720} className="h-auto w-full" />
+            <span className="tnum absolute bottom-3 right-3 rounded-md bg-canvas/80 px-1.5 py-0.5 text-caption font-semibold text-fg">
+              {v.duration}
+            </span>
+          </figure>
+          <ChannelBand video={v} avatar={episode.avatar} />
+        </div>
         <div className="flex min-w-0 flex-col gap-6 lg:border-l lg:border-line lg:pl-8">
           <div>
             <p className="tnum text-caption text-fg-3">
@@ -64,11 +105,10 @@ export default function ThumbStudy({
               {v.title}
             </h2>
             <p className="tnum mt-2 text-body-sm text-fg-3">
-              {v.channel} · 구독자 {v.subs} · {v.published} 게시
+              {v.published} 게시
             </p>
           </div>
-          <dl className="grid grid-cols-3 border-y border-line lg:grid-cols-1 lg:border-y-0 lg:border-b">
-            <Stat label="조회수" value={v.views} />
+          <dl className="grid grid-cols-2 border-y border-line lg:grid-cols-1 lg:border-y-0 lg:border-b">
             <Stat label="구독자 대비" value={v.subRatio} />
             <Stat label="채널 평소 대비" value={v.channelRatio} />
           </dl>

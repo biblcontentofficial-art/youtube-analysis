@@ -55,6 +55,8 @@ export interface StudyEpisode {
   uses: StudyUse[];
   /** public/study/NNN.jpg */
   image: string;
+  /** 채널 프로필 사진 public/study/ch/NNN.jpg */
+  avatar?: string;
 }
 
 /** 주제 하나가 회차마다 어떻게 쓰였는지(주제를 눌렀을 때 보여 준다) */
