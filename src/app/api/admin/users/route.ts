@@ -18,6 +18,12 @@ export type AdminUser = {
   lastActiveAt: number | null;
   migrated?: boolean; // true = Production Clerk 가입 완료, false = 아직 Dev 상태
   avatarUrl: string | null;
+  /**
+   * 팀비블 멤버십(월 정기결제, teambibl_memberships). 멤버십 결제는 profiles.plan 을 바꾸지 않아
+   * plan 만 보면 Free 로 보인다. 대시보드가 유료 회원·매출·결제 이력에 함께 넣도록 여기서 같이 내려 준다.
+   * 멤버십이 없거나 표를 못 읽으면 null.
+   */
+  teambibl: { status: string; amount: number; currentPeriodEnd: string | null } | null;
 };
 
 export async function GET() {
@@ -69,6 +75,28 @@ export async function GET() {
       console.error("Failed to fetch auth users for avatars:", e);
     }
 
+    // 팀비블 멤버십(월 정기결제) 회원. 표를 못 읽어도 회원 목록은 그대로 내려 준다
+    const teambiblMap: Record<string, { status: string; amount: number; currentPeriodEnd: string | null }> = {};
+    try {
+      const { data: memberships, error: membershipError } = await db
+        .from("teambibl_memberships")
+        .select("user_id, status, amount, current_period_end")
+        .limit(1000);
+      if (membershipError) {
+        console.error("Teambibl memberships query error:", membershipError);
+      } else {
+        for (const m of memberships ?? []) {
+          teambiblMap[m.user_id as string] = {
+            status: String(m.status ?? ""),
+            amount: Number(m.amount) || 0,
+            currentPeriodEnd: (m.current_period_end as string | null) ?? null,
+          };
+        }
+      }
+    } catch (e) {
+      console.error("Failed to fetch teambibl memberships:", e);
+    }
+
     const users: AdminUser[] = (profiles ?? []).map((p: Record<string, unknown>) => ({
       id: p.id as string,
       email: (p.email as string) ?? "",
@@ -79,6 +107,7 @@ export async function GET() {
       lastActiveAt: p.last_sign_in_at ? new Date(p.last_sign_in_at as string).getTime() : null,
       migrated: true,
       avatarUrl: avatarMap[p.id as string] ?? null,
+      teambibl: teambiblMap[p.id as string] ?? null,
     }));
 
     return NextResponse.json(

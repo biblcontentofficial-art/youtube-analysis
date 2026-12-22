@@ -45,9 +45,11 @@ export async function GET() {
     const PAGE = 1000;
     const profileRows: Record<string, unknown>[] = [];
     for (let from = 0; ; from += PAGE) {
+      // profiles 에는 last_sign_in_at 열이 없다(넣으면 조회 전체가 실패해 회원 통계가 모두 0 이 됐다, 2026-12-22 확인).
+      // 마지막 로그인은 아래에서 Supabase Auth 회원 목록으로 읽는다
       const { data: chunk, error: profileError } = await db
         .from("profiles")
-        .select("id, created_at, last_sign_in_at, plan")
+        .select("id, created_at, plan")
         .order("created_at", { ascending: false })
         .range(from, from + PAGE - 1);
       if (profileError) {
@@ -59,10 +61,29 @@ export async function GET() {
       if (chunk.length < PAGE) break;
     }
 
+    // 마지막 로그인 시각(Supabase Auth). 못 읽어도 나머지 통계는 그대로 낸다(활성 회원 수만 0)
+    const lastSignIn: Record<string, number> = {};
+    try {
+      for (let page = 1; page <= 20; page++) {
+        const { data: authData, error: authError } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+        if (authError) {
+          console.error("Auth users query error:", authError);
+          break;
+        }
+        const authUsers = authData?.users ?? [];
+        for (const au of authUsers) {
+          if (au.last_sign_in_at) lastSignIn[au.id] = new Date(au.last_sign_in_at).getTime();
+        }
+        if (authUsers.length < 1000) break;
+      }
+    } catch (e) {
+      console.error("Failed to fetch auth users for last sign-in:", e);
+    }
+
     const allUsers = profileRows.map((p: Record<string, unknown>) => ({
       id: p.id as string,
       created_at: p.created_at ? new Date(p.created_at as string).getTime() : 0,
-      last_active_at: p.last_sign_in_at ? new Date(p.last_sign_in_at as string).getTime() : null,
+      last_active_at: lastSignIn[p.id as string] ?? null,
       plan: (p.plan as string) ?? "free",
     }));
 
@@ -171,7 +192,8 @@ export async function GET() {
             } else {
               // 글로벌 키 없으면 per-user daily 합산 (레거시)
               const allDayKeys = userIds.map((id) => `search:d:${id}:${dateStr}`);
-              const dayCounts = await redis.mget<number[]>(...allDayKeys);
+              // 키가 하나도 없으면 mget 이 오류를 낸다(회원 목록을 못 읽었을 때)
+              const dayCounts: number[] = allDayKeys.length > 0 ? await redis.mget<number[]>(...allDayKeys) : [];
               const total = dayCounts.reduce((s, c) => s + (c ?? 0), 0);
               dailySearches.push({ date: dateStr, count: total });
             }

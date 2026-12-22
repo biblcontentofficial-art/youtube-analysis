@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import MenuTrafficDashboard from "../traffic/MenuTrafficDashboard";
 import type { AdminUser } from "@/app/api/admin/users/route";
+import type { AdminRecentPayment } from "@/app/api/admin/payments/route";
 
 // ─────────────────────────────────────────────────────────
 // Types
@@ -96,6 +98,26 @@ const PLAN_COLOR: Record<string, string> = {
   team: "#f97316",
 };
 
+/** payments.plan 값 → 화면 이름. 팀비블 멤버십 결제는 plan 이 'teambibl' 로 남는다 */
+const PAYMENT_PLAN_LABEL: Record<string, string> = {
+  teambibl: "팀비블 멤버십",
+  starter: "Starter",
+  pro: "Pro",
+  business: "Team bibl",
+};
+
+/** 팀비블 멤버십이 매달 결제되는 상태인지(이용 중 · 결제 실패 뒤 재시도 중). 해지·만료는 다음 결제가 없다 */
+function teambiblBilling(u: AdminUser): boolean {
+  return !!u.teambibl && (u.teambibl.status === "active" || u.teambibl.status === "past_due");
+}
+
+const TEAMBIBL_STATUS_LABEL: Record<string, string> = {
+  active: "멤버십 이용 중",
+  past_due: "멤버십 결제 재시도 중",
+  canceled: "멤버십 해지됨",
+  expired: "멤버십 끝남",
+};
+
 type Tab = "overview" | "users" | "usage" | "costs" | "traffic";
 
 // ─────────────────────────────────────────────────────────
@@ -107,6 +129,20 @@ function formatDate(ts: number | null): string {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+  });
+}
+
+function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+  return d.toLocaleString("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
   });
 }
 
@@ -195,6 +231,24 @@ export default function AdminDashboard() {
       .finally(() => setUsersLoading(false));
   }, []);
 
+  // 최근 결제(사이트 요금제 + 팀비블 멤버십). 못 읽으면 개요에 오류만 보이고 나머지는 그대로
+  const [recentPayments, setRecentPayments] = useState<AdminRecentPayment[]>([]);
+  const [recentPaymentsLoading, setRecentPaymentsLoading] = useState(true);
+  const [recentPaymentsError, setRecentPaymentsError] = useState<string | null>(null);
+
+  const fetchRecentPayments = useCallback(() => {
+    setRecentPaymentsLoading(true);
+    setRecentPaymentsError(null);
+    fetch("/api/admin/payments", { cache: "no-store" })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((d) => setRecentPayments(d.payments ?? []))
+      .catch((e) => setRecentPaymentsError(e.message))
+      .finally(() => setRecentPaymentsLoading(false));
+  }, []);
+
   const fetchStats = useCallback(() => {
     setStatsLoading(true);
     fetch("/api/admin/stats")
@@ -210,7 +264,8 @@ export default function AdminDashboard() {
   useEffect(() => {
     fetchUsers();
     fetchStats();
-  }, [fetchUsers, fetchStats]);
+    fetchRecentPayments();
+  }, [fetchUsers, fetchStats, fetchRecentPayments]);
 
   const handlePlanSave = async (userId: string, newPlan: string) => {
     setPlanSaving(true);
@@ -309,7 +364,9 @@ export default function AdminDashboard() {
   };
 
   const filteredUsers = users.filter((u) => {
-    const matchesPlan = planFilter === "all" || u.plan === planFilter;
+    // 'teambibl' 은 요금제가 아니라 팀비블 멤버십(월 정기결제) 회원만 보는 필터
+    const matchesPlan =
+      planFilter === "all" || (planFilter === "teambibl" ? !!u.teambibl : u.plan === planFilter);
     const matchesSearch =
       !search ||
       u.email.toLowerCase().includes(search.toLowerCase()) ||
@@ -319,8 +376,12 @@ export default function AdminDashboard() {
 
   // admin·team 플랜은 매출 집계에서 제외
   const FREE_PLANS = new Set(["free", "admin", "team"]);
-  const mrr = users.reduce((s, u) => s + (FREE_PLANS.has(u.plan) ? 0 : (PLAN_PRICE[u.plan] ?? 0)), 0);
-  const payingUsers = users.filter((u) => !FREE_PLANS.has(u.plan)).length;
+  // 팀비블 멤버십(월 정기결제)은 profiles.plan 을 바꾸지 않아 plan 만 세면 빠진다(2026-12-22 첫 결제가 Free 로 보였다).
+  // 매달 결제되는 멤버십(이용 중 · 재시도 중)의 금액과 회원을 매출·유료 사용자에 더한다
+  const teambiblMembers = users.filter(teambiblBilling);
+  const teambiblMrr = teambiblMembers.reduce((s, u) => s + (u.teambibl?.amount ?? 0), 0);
+  const mrr = users.reduce((s, u) => s + (FREE_PLANS.has(u.plan) ? 0 : (PLAN_PRICE[u.plan] ?? 0)), 0) + teambiblMrr;
+  const payingUsers = users.filter((u) => !FREE_PLANS.has(u.plan) || teambiblBilling(u)).length;
   const planCounts = users.reduce<Record<string, number>>((acc, u) => {
     acc[u.plan] = (acc[u.plan] ?? 0) + 1;
     return acc;
@@ -393,6 +454,13 @@ export default function AdminDashboard() {
           mrr={mrr}
           payingUsers={payingUsers}
           planCounts={planCounts}
+          teambiblCount={teambiblMembers.length}
+          teambiblMrr={teambiblMrr}
+          recentPayments={recentPayments}
+          recentPaymentsLoading={recentPaymentsLoading}
+          recentPaymentsError={recentPaymentsError}
+          onRefreshPayments={fetchRecentPayments}
+          onShowPayments={handleShowPayments}
         />
       )}
 
@@ -449,7 +517,7 @@ export default function AdminDashboard() {
                     {userPayments.map((p) => (
                       <tr key={p.id} className="border-b border-gray-800/50">
                         <td className="px-3 py-3 text-gray-400">{new Date(p.paid_at).toLocaleDateString("ko-KR")}</td>
-                        <td className="px-3 py-3 text-white">{p.plan}</td>
+                        <td className="px-3 py-3 text-white">{PAYMENT_PLAN_LABEL[p.plan] ?? p.plan}</td>
                         <td className="px-3 py-3 text-right text-white">₩{p.amount.toLocaleString()}</td>
                         <td className="px-3 py-3">
                           {p.status === "success" && <span className="text-xs px-2 py-0.5 rounded-full bg-green-900/50 text-green-400 border border-green-700/50">결제 완료</span>}
@@ -457,7 +525,13 @@ export default function AdminDashboard() {
                           {p.status === "failed" && <span className="text-xs px-2 py-0.5 rounded-full bg-red-900/50 text-red-400 border border-red-700/50">실패</span>}
                         </td>
                         <td className="px-3 py-3 text-right">
-                          {p.status === "success" && p.payment_key && (
+                          {/* 팀비블 멤버십 환불은 멤버십까지 함께 끝내야 해서 강의 수강 관리 화면에서만 한다 */}
+                          {p.status === "success" && p.plan === "teambibl" && (
+                            <Link href="/admin/courses" className="text-xs text-gray-400 underline hover:text-white">
+                              멤버십 관리에서 환불
+                            </Link>
+                          )}
+                          {p.status === "success" && p.payment_key && p.plan !== "teambibl" && (
                             <button
                               onClick={() => { setRefundConfirm({ paymentKey: p.payment_key!, amount: p.amount, orderId: p.order_id }); setRefundReason(""); }}
                               disabled={!!refundProcessing}
@@ -547,6 +621,13 @@ function OverviewTab({
   mrr,
   payingUsers,
   planCounts,
+  teambiblCount,
+  teambiblMrr,
+  recentPayments,
+  recentPaymentsLoading,
+  recentPaymentsError,
+  onRefreshPayments,
+  onShowPayments,
 }: {
   users: AdminUser[];
   stats: StatsData | null;
@@ -556,6 +637,13 @@ function OverviewTab({
   mrr: number;
   payingUsers: number;
   planCounts: Record<string, number>;
+  teambiblCount: number;
+  teambiblMrr: number;
+  recentPayments: AdminRecentPayment[];
+  recentPaymentsLoading: boolean;
+  recentPaymentsError: string | null;
+  onRefreshPayments: () => void;
+  onShowPayments: (id: string, email: string) => void;
 }) {
   const loading = usersLoading || statsLoading;
   const todaySearches = stats?.searches.today ?? 0;
@@ -574,12 +662,19 @@ function OverviewTab({
           <KpiCard
             label="월 예상 매출 (MRR)"
             value={loading ? "..." : formatKRW(mrr)}
+            sub={loading || teambiblCount === 0 ? undefined : `팀비블 멤버십 ${formatKRW(teambiblMrr)} 포함`}
             color="text-purple-400"
           />
           <KpiCard
             label="유료 사용자"
             value={loading ? "..." : `${payingUsers}명`}
-            sub={loading ? "" : `전체의 ${users.length > 0 ? Math.round((payingUsers / users.length) * 100) : 0}%`}
+            sub={
+              loading
+                ? ""
+                : `전체의 ${users.length > 0 ? Math.round((payingUsers / users.length) * 100) : 0}%${
+                    teambiblCount > 0 ? ` · 팀비블 멤버십 ${teambiblCount}명` : ""
+                  }`
+            }
             color="text-teal-400"
           />
           <KpiCard
@@ -631,6 +726,69 @@ function OverviewTab({
             }
           />
         </div>
+      </div>
+
+      {/* 최근 결제: 사이트 요금제와 팀비블 멤버십 결제를 한 목록으로 */}
+      <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 className="text-sm font-semibold text-white">최근 결제</h2>
+          <div className="flex items-center gap-3">
+            <Link href="/admin/courses" className="text-xs text-gray-400 underline hover:text-white">
+              팀비블 멤버십 관리
+            </Link>
+            <button
+              onClick={onRefreshPayments}
+              className="px-3 py-1.5 bg-gray-800 border border-gray-700 rounded-lg text-gray-400 hover:text-white text-xs transition"
+            >
+              새로 고침
+            </button>
+          </div>
+        </div>
+        {recentPaymentsLoading ? (
+          <div className="text-gray-500 text-sm">로딩 중...</div>
+        ) : recentPaymentsError ? (
+          <div className="text-red-400 text-sm">결제 내역을 읽지 못했습니다 ({recentPaymentsError})</div>
+        ) : recentPayments.length === 0 ? (
+          <div className="text-gray-500 text-sm">결제 내역이 없습니다.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-gray-500 text-xs border-b border-gray-800">
+                  <th className="px-3 py-2 text-left">결제 시각</th>
+                  <th className="px-3 py-2 text-left">회원</th>
+                  <th className="px-3 py-2 text-left">상품</th>
+                  <th className="px-3 py-2 text-right">금액</th>
+                  <th className="px-3 py-2 text-left">상태</th>
+                  <th className="px-3 py-2 text-right">이력</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentPayments.slice(0, 20).map((p) => (
+                  <tr key={p.id} className="border-b border-gray-800/50">
+                    <td className="px-3 py-3 text-gray-400 whitespace-nowrap">{formatDateTime(p.paidAt)}</td>
+                    <td className="px-3 py-3 text-gray-200">{p.email ?? p.userId}</td>
+                    <td className="px-3 py-3 text-white">{PAYMENT_PLAN_LABEL[p.plan] ?? p.plan}</td>
+                    <td className="px-3 py-3 text-right text-white whitespace-nowrap">{formatKRW(p.amount)}</td>
+                    <td className="px-3 py-3">
+                      {p.status === "success" && <span className="text-xs px-2 py-0.5 rounded-full bg-green-900/50 text-green-400 border border-green-700/50">결제 완료</span>}
+                      {p.status === "cancelled" && <span className="text-xs px-2 py-0.5 rounded-full bg-gray-800 text-gray-500 border border-gray-700">환불 완료</span>}
+                      {p.status === "failed" && <span className="text-xs px-2 py-0.5 rounded-full bg-red-900/50 text-red-400 border border-red-700/50">실패</span>}
+                    </td>
+                    <td className="px-3 py-3 text-right">
+                      <button
+                        onClick={() => onShowPayments(p.userId, p.email ?? p.userId)}
+                        className="text-xs text-gray-500 hover:text-teal-400 transition"
+                      >
+                        보기
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* 플랜 분포 */}
@@ -783,6 +941,7 @@ function UsersTab({
             <option value="pro">Pro</option>
             <option value="business">Business</option>
             <option value="team">팀비블</option>
+            <option value="teambibl">팀비블 멤버십(월 결제)</option>
             <option value="admin">Admin</option>
           </select>
           <button
@@ -884,6 +1043,17 @@ function UsersTab({
                           {PLAN_LABEL[u.plan] ?? u.plan}
                         </span>
                       )}
+                      {u.teambibl && (
+                        <span
+                          className={`ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                            teambiblBilling(u)
+                              ? "bg-purple-900 text-purple-300 border border-purple-700"
+                              : "bg-gray-800 text-gray-400 border border-gray-700"
+                          }`}
+                        >
+                          {TEAMBIBL_STATUS_LABEL[u.teambibl.status] ?? "팀비블 멤버십"}
+                        </span>
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <span className={`text-sm font-semibold ${usageCount > 0 ? "text-yellow-400" : "text-gray-600"}`}>
@@ -917,12 +1087,12 @@ function UsersTab({
                             )}
                           </button>
                         )}
-                        {["starter", "pro", "business"].includes(u.plan) && onShowPayments && (
+                        {(["starter", "pro", "business"].includes(u.plan) || !!u.teambibl) && onShowPayments && (
                           <button
                             onClick={() => onShowPayments(u.id, u.email)}
                             className="text-xs text-gray-500 hover:text-red-400 transition"
                           >
-                            환불 관리
+                            {["starter", "pro", "business"].includes(u.plan) ? "환불 관리" : "결제 이력"}
                           </button>
                         )}
                       </div>
