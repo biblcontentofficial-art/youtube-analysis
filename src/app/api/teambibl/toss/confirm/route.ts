@@ -7,6 +7,7 @@
  * 3. 회원별 잠금(withCheckoutLock) 안에서 authKey → 빌링키 → 490,000원(서버 상수) 청구.
  *    주문번호는 authKey 로 만들어 같은 등록으로 두 번 청구되지 않는다(토스 멱등 키도 같은 값)
  * 4. 결제 기록(payments, plan 'teambibl')을 먼저 남기고 teambibl_memberships 를 active(기간 한 달)로
+ * 5. 멤버십이 열리면 구매자에게 이용 안내 메일(src/lib/teambiblWelcome.ts)
  * 사이트 요금제(subscriptions · profiles.plan)는 건드리지 않는다.
  */
 import { NextRequest, NextResponse } from "next/server";
@@ -22,6 +23,7 @@ import {
   tossIssueBillingKey,
   withCheckoutLock,
 } from "@/lib/teambiblBilling";
+import { sendTeambiblWelcome } from "@/lib/teambiblWelcome";
 
 export const dynamic = "force-dynamic";
 // 빌링키 발급 + 청구 + 저장(실패하면 세 번까지 다시)이 한 번에 끝나야 한다. 기본 시간 제한에 걸려 중간에 끊기지 않게
@@ -112,6 +114,8 @@ export async function GET(req: NextRequest) {
       paidAt: new Date(),
       orderId,
     });
+    // 멤버십이 열렸으면 구매자에게 이용 안내 메일(실패해도 결제 흐름은 그대로, 5초까지만 기다린다)
+    if (saved) await sendTeambiblWelcome({ userId, email: user?.email ?? "", orderId });
     return saved ? `${PAGE}/done` : `${PAGE}?error=saved`;
   });
 
