@@ -32,6 +32,8 @@ export interface StudyHow {
 }
 
 export interface StudyVideo {
+  /** 유튜브 영상 ID(썸네일을 누르면 재생). 원고 자료에서 가져온다 */
+  id?: string;
   title: string;
   channel: string;
   subs: string;

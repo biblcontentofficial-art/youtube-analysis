@@ -7,6 +7,7 @@ import { cx } from "@/components/ui/button";
 import type { StudyEpisode, StudyTopic, StudyVideo, TopicHistoryItem } from "@/lib/study";
 import TopicExplorer from "./TopicExplorer";
 import EpisodeList from "./EpisodeList";
+import StudyVideoPlayer from "./StudyVideoPlayer";
 
 /** '100.3만' → 숫자는 흰색, 단위는 실버 */
 function Num({ value }: { value: string }) {
@@ -87,13 +88,7 @@ export default function ThumbStudy({
         className="grid gap-8 py-8 md:py-10 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-10"
       >
         <div className="min-w-0 self-start">
-          <figure className="relative overflow-hidden rounded-panel border border-line bg-surface-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={episode.image} alt={v.alt} width={1280} height={720} className="h-auto w-full" />
-            <span className="tnum absolute bottom-3 right-3 rounded-md bg-canvas/80 px-1.5 py-0.5 text-caption font-semibold text-fg">
-              {v.duration}
-            </span>
-          </figure>
+          <StudyVideoPlayer key={episode.no} id={v.id} title={v.title} image={episode.image} alt={v.alt} duration={v.duration} />
           <ChannelBand video={v} avatar={episode.avatar} />
         </div>
         <div className="flex min-w-0 flex-col gap-6 lg:border-l lg:border-line lg:pl-8">
