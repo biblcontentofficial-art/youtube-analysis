@@ -7,7 +7,7 @@
  */
 
 import { getSupabase } from "./supabase";
-import { sendBillingAlert } from "./billingAlert";
+import { sendBillingAlert, sendPaymentNotice } from "./billingAlert";
 
 // ─────────────────────────────────────────────────────────────
 // 타입 정의
@@ -180,6 +180,26 @@ export async function insertPayment(params: {
         `오류: ${error.code ?? ""} ${error.message}`,
       ]);
     }
+  }
+
+  // 결제가 성공했으면 소유자에게 '결제 발생' 메일(이력 저장이 실패했어도 돈은 들어왔으니 알린다). 실패해도 결제 흐름은 그대로
+  if (params.status === "success") {
+    let email = "";
+    try {
+      const { data } = await db.from("profiles").select("email").eq("id", params.userId).maybeSingle();
+      email = typeof data?.email === "string" ? data.email : "";
+    } catch {
+      /* 이메일을 못 읽어도 알림은 보낸다 */
+    }
+    const method = typeof params.raw?.method === "string" ? params.raw.method : undefined;
+    await sendPaymentNotice({
+      userId: params.userId,
+      plan: params.plan,
+      amount: params.amount,
+      orderId: params.orderId,
+      email,
+      method,
+    });
   }
 }
 
