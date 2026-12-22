@@ -5,9 +5,11 @@
 import type { Metadata } from "next";
 import { getStudyAccess } from "@/lib/studyAccess";
 import { getEpisodes, pickByNo } from "@/lib/study";
+import { newPostNos } from "@/lib/studyNew";
 import { getScriptStudies } from "@/lib/studyScript";
 import ScriptStudyView from "../_components/ScriptStudyView";
 import { LoginGate, PaidGate } from "../_components/StudyGate";
+import { MarkStudySeen } from "../_components/StudyNewBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -24,16 +26,19 @@ export default async function ScriptStudyPage({ searchParams }: { searchParams: 
 
   const images = new Map(getEpisodes().map((e) => [e.no, e.image]));
   return (
-    <ScriptStudyView
-      study={study}
-      image={images.get(study.no)}
-      list={studies.map((s) => ({
-        no: s.no,
-        date: s.date,
-        title: s.name,
-        sub: s.video.title,
-        image: images.get(s.no),
-      }))}
-    />
+    <>
+      {newPostNos([study]).length > 0 && <MarkStudySeen kind="script" no={study.no} />}
+      <ScriptStudyView
+        study={study}
+        image={images.get(study.no)}
+        list={studies.map((s) => ({
+          no: s.no,
+          date: s.date,
+          title: s.name,
+          sub: s.video.title,
+          image: images.get(s.no),
+        }))}
+      />
+    </>
   );
 }

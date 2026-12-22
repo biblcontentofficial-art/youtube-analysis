@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TAB, TAB_BAR, TAB_LIST } from "@/components/ui/tabs";
+import StudyNewBadge from "./StudyNewBadge";
 
 export default function StudyTabs() {
   const pathname = usePathname() ?? "/study";
@@ -11,8 +12,9 @@ export default function StudyTabs() {
   return (
     <nav aria-label="스터디 메뉴" className={`${TAB_BAR} mt-6`}>
       <div className={TAB_LIST}>
-        <Link href="/study" aria-current={script ? undefined : "page"} className={TAB}>
+        <Link href="/study" aria-current={script ? undefined : "page"} className={`${TAB} inline-flex items-center gap-1.5`}>
           썸네일 스터디
+          <StudyNewBadge kind="thumb" />
         </Link>
         <Link
           href="/study/script"
@@ -23,6 +25,7 @@ export default function StudyTabs() {
           <span className="inline-flex items-center rounded border border-line-strong px-1 text-micro leading-[18px] text-fg-3">
             멤버십
           </span>
+          <StudyNewBadge kind="script" />
         </Link>
       </div>
     </nav>

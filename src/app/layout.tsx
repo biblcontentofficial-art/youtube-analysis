@@ -8,7 +8,13 @@ import KakaoChatButton from "./_components/KakaoChatButton";
 import { Logo } from "@/components/ui/logo";
 import { OG_DEFAULT, OG_IMAGE } from "@/lib/seo";
 import { withoutHiddenServices } from "@/lib/hiddenServices";
+import { getEpisodes } from "@/lib/study";
 import "./globals.css";
+
+/** 네비 새 게시물 표시(빨간 N)에 쓰는 썸네일 스터디 최근 회차의 번호와 날짜 */
+const STUDY_POSTS = getEpisodes()
+  .slice(0, 5)
+  .map(({ no, date }) => ({ no, date }));
 
 
 // 모바일 브라우저 상단바·스크롤바·체크박스 같은 기본 컨트롤을 어두운 모양으로 (정적 값이라 정적 렌더 유지)
@@ -287,7 +293,7 @@ export default async function RootLayout({
         <NavigationLoader>
         <ConfirmProvider>
         {/* 건너뛰기 링크 + 전역 네비(body 바로 아래 header, BottomCTABar 가 이 위치로 찾는다) */}
-        <SiteNav />
+        <SiteNav studyPosts={STUDY_POSTS} />
         <div id="content" tabIndex={-1} className="flex-1 focus:outline-0">
           {children}
         </div>

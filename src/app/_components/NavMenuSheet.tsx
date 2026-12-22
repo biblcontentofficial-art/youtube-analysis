@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { NewDot } from "@/app/study/_components/StudyNewBadge";
 import type { NavItem, NavItemClick } from "./SiteNav";
 
 export type NavSheetGroup = { title: string; items: NavItem[] };
@@ -136,6 +137,11 @@ export default function NavMenuSheet({
                       <span className="flex flex-col">
                         <span>{item.label}</span>
                         <span className="mt-0.5 text-body-sm font-medium text-owner-yellow">{item.sub}</span>
+                      </span>
+                    ) : item.isNew ? (
+                      <span className="inline-flex items-center gap-2">
+                        {item.label}
+                        <NewDot />
                       </span>
                     ) : (
                       item.label

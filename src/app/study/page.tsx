@@ -5,8 +5,10 @@
 import type { Metadata } from "next";
 import { getStudyAccess } from "@/lib/studyAccess";
 import { buildTopicHistory, getEpisodes, getTopics, pickByNo } from "@/lib/study";
+import { newPostNos } from "@/lib/studyNew";
 import ThumbStudy from "./_components/ThumbStudy";
 import { LoginGate } from "./_components/StudyGate";
+import { MarkStudySeen } from "./_components/StudyNewBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -21,13 +23,16 @@ export default async function StudyPage({ searchParams }: { searchParams: { ep?:
   if (!episode) return <LoginGate kind="thumb" />;
 
   return (
-    <ThumbStudy
-      // 회차가 바뀌면 고른 주제를 비운다
-      key={episode.no}
-      episode={episode}
-      episodes={episodes}
-      topics={getTopics()}
-      history={buildTopicHistory(episodes)}
-    />
+    <>
+      {newPostNos([episode]).length > 0 && <MarkStudySeen kind="thumb" no={episode.no} />}
+      <ThumbStudy
+        // 회차가 바뀌면 고른 주제를 비운다
+        key={episode.no}
+        episode={episode}
+        episodes={episodes}
+        topics={getTopics()}
+        history={buildTopicHistory(episodes)}
+      />
+    </>
   );
 }

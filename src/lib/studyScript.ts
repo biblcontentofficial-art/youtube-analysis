@@ -79,6 +79,24 @@ const cachedScriptStudies = unstable_cache(loadScriptStudies, ["study-scripts-v1
   tags: ["study-scripts"],
 });
 
+// 새 게시물 표시(studySeen.ts)는 번호와 날짜만 필요하다. 네비가 자주 읽으므로 작은 목록을 따로 캐시한다
+const cachedScriptPosts = unstable_cache(
+  async () => (await loadScriptStudies()).map(({ no, date }) => ({ no, date })),
+  ["study-script-posts-v1"],
+  { revalidate: 600, tags: ["study-scripts"] },
+);
+
+/** 원고 회차 번호와 날짜. 읽지 못하면 빈 목록 */
+export async function getScriptPosts(): Promise<{ no: number; date: string }[]> {
+  if (process.env.NODE_ENV === "development") return (await getScriptStudies()).map(({ no, date }) => ({ no, date }));
+  try {
+    return await cachedScriptPosts();
+  } catch (e) {
+    console.error("[studyScript]", e);
+    return [];
+  }
+}
+
 /** 최신 회차가 맨 앞. 읽지 못하면 빈 목록(페이지는 PaidGate 를 그린다) */
 export async function getScriptStudies(): Promise<ScriptStudy[]> {
   // 개발 서버: 버킷에 올리기 전에 로컬 파일로 미리 본다(sync_bibllab.py 가 만든 파일, git 에는 없음)

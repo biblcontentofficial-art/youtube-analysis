@@ -10,6 +10,9 @@ import SearchUsageBadge, { needsUpgrade, useSearchUsage } from "./SearchUsageBad
 import NavMenuSheet, { type NavSheetFooter, type NavSheetGroup } from "./NavMenuSheet";
 import NavHeightObserver from "./NavHeightObserver";
 import { withoutHiddenServices } from "@/lib/hiddenServices";
+import type { StudyPost } from "@/lib/studyNew";
+import { NewDot } from "@/app/study/_components/StudyNewBadge";
+import { useLoadStudyUnseen, useStudyUnseen } from "@/app/study/_components/studyNewStore";
 
 // '강의듣기' 안내 창은 멤버가 아닌 회원에게만 그리므로 따로 받는다(다른 방문자의 첫 화면 코드에 넣지 않는다)
 const ClassroomGateDialog = dynamic(() => import("@/app/classroom/_components/ClassroomGateDialog"), { ssr: false });
@@ -22,6 +25,7 @@ const ClassroomGateDialog = dynamic(() => import("@/app/classroom/_components/Cl
  * - 강의듣기(2026-12-21)는 오른쪽 프로필 앞 테두리 버튼(1280 미만은 메뉴 시트 '직접 하기')
  * - 강의듣기는 누구에게나 보인다. 팀비블 멤버가 아닌 것이 확인된 로그인 회원이 누르면 이동하지 않고 안내 창(ClassroomGateDialog)을 연다.
  *   멤버·로그아웃·아직 모름은 그대로 이동(로그인은 미들웨어, 잠김 안내는 강의실 페이지가 맡는다)
+ * - 콘텐츠 스터디에 새 게시물이 올라오면 3일 동안 빨간 N(소유자 요청 2026-12-22). 새 회차를 다 본 계정에는 보이지 않는다(src/lib/studySeen.ts)
  * - 요금제는 오른쪽 끝(사용량 배지·프로필 앞)에 따로 둔다(2026-12-02). 무료로 쓰다 검색 횟수를 다 쓴 사람(한도 초과)에게만 보인다(2026-12-06)
  *   모두 흰 600(현재 위치는 accent). 오른쪽은 홈형 로그인·시작하기, 앱형 남은 횟수 배지 · 아바타
  * - 1280 미만: 56px 한 줄(로고 · 시작하기 또는 아바타 · 메뉴 버튼) + 늘 보이는 메뉴 줄(MobileQuickNav, 2026-12-09) + 전체 높이 메뉴 시트
@@ -38,6 +42,8 @@ export type NavItem = {
   glow?: true;
   /** 메뉴 시트에서 이름 아래 작은 글씨 */
   sub?: string;
+  /** 새 게시물 표시(빨간 N) */
+  isNew?: boolean;
 };
 
 /** base 그 자체이거나 그 아래 경로 */
@@ -140,7 +146,7 @@ const QUICK_CELL =
 const QUICK_CELL_GLOW =
   "flex h-11 flex-col items-center justify-center rounded-control border border-owner-yellow/70 px-0.5 text-center text-[13px] font-bold leading-tight text-fg nav-glow";
 
-function MobileQuickNav({ pathname }: { pathname: string }) {
+function MobileQuickNav({ pathname, isNew }: { pathname: string; isNew: (item: NavItem) => boolean }) {
   return (
     <nav aria-label="빠른 메뉴" className="border-t border-line-soft nav:hidden">
       <ul className="mx-auto grid max-w-wide grid-cols-5 gap-1 px-2 py-1">
@@ -150,10 +156,13 @@ function MobileQuickNav({ pathname }: { pathname: string }) {
               href={item.href}
               prefetch={item.prefetch}
               aria-current={item.match(pathname) ? "page" : undefined}
-              aria-label={item.label}
+              aria-label={isNew(item) ? `${item.label}, 새 게시물` : item.label}
               className={item.glow ? QUICK_CELL_GLOW : QUICK_CELL}
             >
-              <span className="whitespace-nowrap">{lines[0]}</span>
+              <span className="relative whitespace-nowrap">
+                {lines[0]}
+                {isNew(item) && <NewDot className="absolute -right-4 -top-1" />}
+              </span>
               {lines[1] && <span className="whitespace-nowrap">{lines[1]}</span>}
             </Link>
           </li>
@@ -192,7 +201,11 @@ function NavList({
             onClick={onItemClick ? (e) => onItemClick(item, e) : undefined}
             className={`${strong ? NAV_LINK_STRONG : NAV_LINK}${item.glow ? " nav-glow" : ""}`}
           >
-            {item.label}
+            {/* N 은 글자 오른쪽 위에 띄운다. 나중에 나타나도 메뉴가 밀리지 않는다 */}
+            <span className="relative">
+              {item.label}
+              {item.isNew && <NewDot className="absolute -right-3.5 -top-1.5" />}
+            </span>
           </Link>
         </li>
       ))}
@@ -200,7 +213,7 @@ function NavList({
   );
 }
 
-export default function SiteNav() {
+export default function SiteNav({ studyPosts }: { studyPosts: StudyPost[] }) {
   const pathname = usePathname() ?? "/";
   const kind: "home" | "app" = isAppRoute(pathname) ? "app" : "home";
   const authPage = isAuthRoute(pathname);
@@ -208,6 +221,15 @@ export default function SiteNav() {
   const usage = useSearchUsage(!!user);
   // '요금제' 는 무료로 쓰다 검색 횟수를 다 쓴 사람에게만 보인다(소유자 요청 2026-12-06)
   const showPricing = !!user && needsUpgrade(usage);
+
+  // 새 게시물 표시: 데스크톱 '콘텐츠 스터디'는 두 탭 가운데 하나라도, 휴대폰·메뉴 시트는 탭마다
+  useLoadStudyUnseen(studyPosts, user?.id ?? null, loaded);
+  const unseen = useStudyUnseen();
+  const isNew = (item: NavItem) =>
+    item === STUDY_THUMB ? unseen.thumb.length > 0
+    : item === STUDY_SCRIPT ? unseen.script.length > 0
+    : item.href === "/study" && unseen.thumb.length + unseen.script.length > 0;
+  const withNew = (item: NavItem): NavItem => (isNew(item) ? { ...item, isNew: true } : item);
 
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -247,7 +269,7 @@ export default function SiteNav() {
     },
     {
       title: "직접 하기",
-      items: [DIY[0], DIY[1], STUDY_THUMB, STUDY_SCRIPT, CLASSROOM, ...(showPricing ? [PRICING] : [])],
+      items: [DIY[0], DIY[1], withNew(STUDY_THUMB), withNew(STUDY_SCRIPT), CLASSROOM, ...(showPricing ? [PRICING] : [])],
     },
   ];
 
@@ -281,7 +303,7 @@ export default function SiteNav() {
           <nav aria-label="주 메뉴" className="hidden min-w-0 flex-1 items-center nav:flex">
             <NavList
               label="직접 하기"
-              items={DIY.filter((i) => i.href !== "/pricing" && i !== CLASSROOM)}
+              items={DIY.filter((i) => i.href !== "/pricing" && i !== CLASSROOM).map(withNew)}
               pathname={pathname}
               strong
               onItemClick={onItemClick}
@@ -339,7 +361,7 @@ export default function SiteNav() {
           </div>
         </div>
 
-        <MobileQuickNav pathname={pathname} />
+        <MobileQuickNav pathname={pathname} isNew={isNew} />
 
         <NavMenuSheet
           id={SHEET_ID}
