@@ -42,8 +42,13 @@ export interface ScriptStudy {
   date: string;
   name: string;
   lead: string;
+  /** lead 를 화살표 단위로 나눈 순서와 덧붙이는 말(2026-12-22부터, 없으면 lead 를 그대로 보여 준다) */
+  steps?: string[];
+  extra?: string;
   video: { id: string; title: string; channel: string; duration: string; views: string; length?: string };
   note?: string;
+  /** note 를 한 줄에 한 가지씩 나눈 목록(2026-12-22부터) */
+  notes?: string[];
   /** 큰 구성별 한 줄 요약(2026-12-09부터) */
   parts?: { name: ScriptPart; summary: string; flow?: string[] }[];
   /** 본론 안의 묶음(본론 1~4): 글에서 하는 역할과 순서 */
@@ -61,7 +66,8 @@ export interface ScriptStudy {
     title: string;
     desc: string;
     rows: { label: string; slots: string[] }[];
-    apply?: { title: string; topic: string; rows: { label: string; text: string }[] };
+    /** items = text 를 한 줄에 한 가지씩 나눈 목록(2026-12-22부터) */
+    apply?: { title: string; topic: string; rows: { label: string; text: string; items?: string[] }[] };
   };
 }
 
