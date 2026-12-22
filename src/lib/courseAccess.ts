@@ -12,10 +12,9 @@
  */
 import "server-only";
 import { cache } from "react";
-import { currentUser, type AuthUser } from "@/lib/auth";
+import { currentUser, getVerifiedUser, type AuthUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/adminAuth";
 import { getSupabase } from "@/lib/supabase";
-import { createSupabaseServer } from "@/lib/supabase/server";
 import { TEAMBIBL_COURSE_SLUG, normalizeEmail, type EnrollmentSource, type EnrollmentStatus } from "@/lib/courseDb";
 import { membershipOpensVod } from "@/lib/teambibl";
 
@@ -45,10 +44,7 @@ function isFuture(iso: string | null | undefined, now: number): boolean {
 /** 로그인 이메일이 확인된 계정인지(카카오·구글이 확인한 이메일). 사전 등록을 옮길 때만 본다 */
 async function hasConfirmedEmail(): Promise<boolean> {
   try {
-    const supabase = await createSupabaseServer();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getVerifiedUser();
     return !!user?.email_confirmed_at;
   } catch {
     return false;

@@ -7,11 +7,21 @@ import { cache } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { membershipOpensVod, planWithTeambibl } from "@/lib/teambibl";
 
+/**
+ * Supabase Auth 서버에 확인한 로그인 사용자. 한 화면을 그리는 동안(서버 컴포넌트 렌더 한 번)에는 한 번만 확인한다.
+ * auth()·currentUser()·사용량 조회가 각자 getUser() 를 불러 화면 하나에 Auth 왕복(서울↔싱가포르)이 2~4번
+ * 겹치던 것을 하나로 줄인다(2026-12-22 실측: 결제·마이페이지·강의실). API 라우트에서는 React cache 가 묶지 않아 전과 같다.
+ */
+export const getVerifiedUser = cache(async () => {
+  const supabase = await createSupabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  return user;
+});
+
 // ─── 서버 컴포넌트 / API 라우트에서 사용자 ID 가져오기 ───────────────
 export async function auth(): Promise<{ userId: string | null }> {
   try {
-    const supabase = await createSupabaseServer();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getVerifiedUser();
     return { userId: user?.id ?? null };
   } catch {
     return { userId: null };
@@ -34,8 +44,7 @@ export interface AuthUser {
 
 export const currentUser = cache(async (): Promise<AuthUser | null> => {
   try {
-    const supabase = await createSupabaseServer();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getVerifiedUser();
     if (!user) return null;
 
     // 요금제 판정(profiles.plan + 팀비블 멤버십)
