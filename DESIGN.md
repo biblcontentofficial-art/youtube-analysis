@@ -388,7 +388,7 @@ C18b(2026-10-10)부터 `--color-*: initial;` 을 켠 상태다(9.3·9.4). `globa
 |---|---|---|---|
 | 커뮤니티 사이드바 노란 강조 "유튜브 인큐베이팅 지원하세요!" | `community/_components/CommunitySidebar.tsx` 125행 `text-yellow-400` | 8/30 소유자 요청(bdb074a), 결정 E 기본 B | 색 유지. 전환 때 `text-owner-yellow` 로 이름만 바꾼다(값 `#facc15` 그대로, 검정 위 13.71) |
 | 커뮤니티 빨간 원형 N 배지(새 글) | 같은 파일 `NewBadge` 31~39행 `bg-[#E5484D]`, `CategoryChips.tsx` 46행 | 8/30 소유자 요청(6df0c2d '카페 원본 스타일'), 결정 E 기본 B | 모양·색 유지(원형 배지 금지의 유일한 예외). **접근성 보정만**: 지금 8px 흰 글자(빨강 위 3.91:1)를 12px 이상으로, 또는 글자를 `aria-hidden` 하고 `sr-only` "새 글". 색은 `bg-owner-red` |
-| 콘텐츠 스터디 빨간 원형 N 표시(새 게시물) | `study/_components/StudyNewBadge.tsx` `NewDot` — 전역 네비·스터디 탭·회차 목록 | 2026-12-22 소유자 요청 | 커뮤니티 N 배지와 같은 모양·색(16px 원, 글자 `aria-hidden` + `sr-only` "새 게시물"). 올린 날 포함 3일, 본 계정에는 안 보임 |
+| 콘텐츠 스터디 빨간 원형 N 표시(새 게시물) | `study/_components/StudyNewBadge.tsx` `NewDot` — 전역 네비·스터디 탭·회차 목록 | 2026-12-22 소유자 요청 | 커뮤니티 N 배지와 같은 모양·색(16px 원, 글자 `aria-hidden` + `sr-only` "새 게시물"). 올린 날 포함 3일, 본 계정에는 안 보임. 매일 올라오는 미감 스터디는 가장 새 회차 하나만 센다 |
 | `/studio` 빨간 강조 `#E5484D` (10곳, '70만+' 등) | `studio/page.tsx` | 8/14 소유자 직접 적용(67c2c4e·d18a88c), 결정 7 기본 B | 유지, `text-owner-red` 로 이름만. M 에서 빨강은 유튜브 몫이라 섞일 위험이 있다(notes.md 위험 5). /studio 를 F 언어로 옮기는 항목에서 소유자에게 한 번 더 묻는다 |
 | `/studio` '이번달 신규 대행 마감임박' 빨간 글자 | `studio/page.tsx` 945행 | 결정 6 기본 B | 문구·색 유지(위와 같은 `owner-red`) |
 | 요금제 Pro 카드의 흰 "추천" 배지 | `pricing/_components/PricingCards.tsx` | 결정 G 기본 B | 유지. M 에서는 흰 면 배지가 원래 규칙(6.12 solid)이라 충돌 없음. 테두리·면만 레시피로 |

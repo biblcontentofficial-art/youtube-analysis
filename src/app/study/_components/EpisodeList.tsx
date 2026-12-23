@@ -1,6 +1,7 @@
 /** 전체 회차 목록. 지금 보는 회차는 흰 왼쪽 선으로 표시한다 */
 import Link from "next/link";
 import { cx } from "@/components/ui/button";
+import type { StudyKind } from "@/lib/studyNew";
 import StudyNewBadge from "./StudyNewBadge";
 
 export interface EpisodeListItem {
@@ -15,11 +16,14 @@ export default function EpisodeList({
   items,
   current,
   basePath,
+  kind = "thumb",
 }: {
   items: EpisodeListItem[];
   current: number;
-  /** '/study' 또는 '/study/script' */
+  /** '/study' · '/study/script' · '/study/aesthetic' */
   basePath: string;
+  /** 새 게시물 표시를 읽을 자리 */
+  kind?: StudyKind;
 }) {
   return (
     <ul className="divide-y divide-line border-y border-line">
@@ -51,7 +55,7 @@ export default function EpisodeList({
                 <span className="tnum block text-caption text-fg-3">
                   {it.no}회 · {it.date}
                   {active ? " · 지금 보는 회차" : ""}
-                  <StudyNewBadge kind={basePath === "/study/script" ? "script" : "thumb"} no={it.no} className="ml-1.5" />
+                  <StudyNewBadge kind={kind} no={it.no} className="ml-1.5" />
                 </span>
                 <span className="mt-1 block text-ui font-bold text-fg">{it.title}</span>
                 <span className="mt-0.5 block truncate text-body-sm text-fg-3">{it.sub}</span>

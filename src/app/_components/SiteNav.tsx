@@ -73,7 +73,7 @@ const WITH_BIBL: NavItem[] = withoutHiddenServices([
 const DIY: NavItem[] = [
   { href: "/trend-search", label: "유튜브 트렌드 서치", match: (p) => APP_TOOL_ROUTES.some((b) => under(p, b)) },
   { href: "/community", label: "자료 다운로드", match: (p) => under(p, "/community") },
-  // 비블 스터디(소유자 요청 2026-12-09): 썸네일 스터디(로그인 회원) · 원고 스터디(유료 회원) 탭 2개
+  // 비블 스터디(소유자 요청 2026-12-09): 썸네일 스터디(로그인 회원) · 원고 스터디(유료 회원) · 미감 스터디(팀비블) 탭
   { href: "/study", label: "콘텐츠 스터디", match: (p) => under(p, "/study") },
   // 강의듣기(소유자 요청 2026-12-21): 팀비블 VOD 강의실. 열람은 팀비블 멤버만(아래 useClassroomAccess · 강의실 페이지)
   { href: "/classroom/teambibl", label: "팀비블 강의실", prefetch: false, match: (p) => under(p, "/classroom") },
@@ -123,9 +123,11 @@ function useClassroomAccess(userId: string | null): boolean | null {
 /** 새 탭·새 창으로 여는 클릭(이때는 막지 않는다. 강의실 페이지가 같은 안내를 보여 준다) */
 const opensElsewhere = (e: React.MouseEvent) => e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
 
-/** 스터디 두 탭(시트·모바일 메뉴 줄에서는 따로 보인다. 데스크톱은 '스터디' 하나 → /study 안에서 탭) */
-const STUDY_THUMB: NavItem = { href: "/study", label: "썸네일 스터디", match: (p) => under(p, "/study") && !under(p, "/study/script") };
+/** 스터디 탭(시트·모바일 메뉴 줄에서는 따로 보인다. 데스크톱은 '스터디' 하나 → /study 안에서 탭) */
+const STUDY_THUMB: NavItem = { href: "/study", label: "썸네일 스터디", match: (p) => under(p, "/study") && !under(p, "/study/script") && !under(p, "/study/aesthetic") };
 const STUDY_SCRIPT: NavItem = { href: "/study/script", label: "원고 스터디", match: (p) => under(p, "/study/script") };
+/** 미감 스터디(소유자 요청 2026-12-23, 팀비블 등급만). 휴대폰 빠른 메뉴는 다섯 칸이 꽉 차서 메뉴 시트와 스터디 탭에만 둔다 */
+const STUDY_AESTHETIC: NavItem = { href: "/study/aesthetic", label: "미감 스터디", match: (p) => under(p, "/study/aesthetic") };
 const CONSULT = WITH_BIBL.find((i) => i.href === "/teambibl")!;
 
 /**
@@ -222,13 +224,14 @@ export default function SiteNav({ studyPosts }: { studyPosts: StudyPost[] }) {
   // '요금제' 는 무료로 쓰다 검색 횟수를 다 쓴 사람에게만 보인다(소유자 요청 2026-12-06)
   const showPricing = !!user && needsUpgrade(usage);
 
-  // 새 게시물 표시: 데스크톱 '콘텐츠 스터디'는 두 탭 가운데 하나라도, 휴대폰·메뉴 시트는 탭마다
+  // 새 게시물 표시: 데스크톱 '콘텐츠 스터디'는 탭 가운데 하나라도, 휴대폰·메뉴 시트는 탭마다
   useLoadStudyUnseen(studyPosts, user?.id ?? null, loaded);
   const unseen = useStudyUnseen();
   const isNew = (item: NavItem) =>
     item === STUDY_THUMB ? unseen.thumb.length > 0
     : item === STUDY_SCRIPT ? unseen.script.length > 0
-    : item.href === "/study" && unseen.thumb.length + unseen.script.length > 0;
+    : item === STUDY_AESTHETIC ? unseen.aesthetic.length > 0
+    : item.href === "/study" && unseen.thumb.length + unseen.script.length + unseen.aesthetic.length > 0;
   const withNew = (item: NavItem): NavItem => (isNew(item) ? { ...item, isNew: true } : item);
 
   const [open, setOpen] = useState(false);
@@ -261,7 +264,7 @@ export default function SiteNav({ studyPosts }: { studyPosts: StudyPost[] }) {
     setGateOpen(false);
   }, [pathname]);
 
-  // 시트(1280 미만): 컨설팅을 맨 위에 강조, 스터디는 두 탭을 따로(소유자 요청 2026-12-09)
+  // 시트(1280 미만): 컨설팅을 맨 위에 강조, 스터디는 탭마다 따로(소유자 요청 2026-12-09)
   const groups: NavSheetGroup[] = [
     {
       title: "비블과 함께",
@@ -269,7 +272,7 @@ export default function SiteNav({ studyPosts }: { studyPosts: StudyPost[] }) {
     },
     {
       title: "직접 하기",
-      items: [DIY[0], DIY[1], withNew(STUDY_THUMB), withNew(STUDY_SCRIPT), CLASSROOM, ...(showPricing ? [PRICING] : [])],
+      items: [DIY[0], DIY[1], withNew(STUDY_THUMB), withNew(STUDY_SCRIPT), withNew(STUDY_AESTHETIC), CLASSROOM, ...(showPricing ? [PRICING] : [])],
     },
   ];
 

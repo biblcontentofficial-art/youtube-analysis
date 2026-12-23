@@ -1,0 +1,42 @@
+/**
+ * 미감 스터디 자료(팀비블 등급 전용, 소유자 요청 2026-12-23). 서버에서만 읽는다. 저장 위치와 캐시는 src/lib/studyPrivate.ts.
+ * 비블 허브 `미감/sync_site.py` 가 매일 만드는 호(미감/호/<날짜>.json)를 회원용 문장으로 옮겨 올린다.
+ */
+import "server-only";
+import { privateStudy } from "@/lib/studyPrivate";
+
+export interface AestheticItem {
+  url: string;
+  site: string;
+  /** '한국어 영상' · '영어' */
+  lang: string;
+  min: number;
+  title: string;
+  /** 하나만 본다면 이것 */
+  pick?: boolean;
+  what: string;
+  why: string;
+  use: string;
+  /** 유튜브 영상이면 그 자리에서 재생한다 */
+  videoId?: string;
+  /** 기사 대표 사진에서 넓은 순서로 뽑은 색. 남의 사진은 싣지 않고 색 비율만 보여 준다 */
+  colors?: { hex: string; pct: number }[];
+}
+
+export interface AestheticStudy {
+  no: number;
+  /** '2026.12.23' */
+  date: string;
+  /** 요일마다 정해진 주제 */
+  axis: string;
+  lead: string;
+  items: AestheticItem[];
+  question: string;
+  go?: { url: string; title: string; text: string };
+}
+
+const store = privateStudy<AestheticStudy>("aesthetics");
+
+export const getAestheticPosts = store.getPosts;
+/** 최신 회차가 맨 앞. 읽지 못하면 빈 목록 */
+export const getAestheticStudies = store.getAll;

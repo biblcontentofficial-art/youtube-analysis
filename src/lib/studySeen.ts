@@ -2,12 +2,13 @@
  * 회원이 아직 보지 않은 새 스터디 회차. 서버 전용.
  * 본 회차는 계정마다 Redis 집합에 적는다(study:seen:<회원 ID> → 'thumb:9', 'script:9'). 표시 기간이 3일이라
  * 7일 뒤 저절로 지워지게 두고 DB 표는 만들지 않는다.
- * 원고 스터디를 볼 수 없는 회원에게는 원고 회차를 세지 않는다(세면 N 을 없앨 방법이 없다).
+ * 원고·미감 스터디를 볼 수 없는 회원에게는 그 회차를 세지 않는다(세면 N 을 없앨 방법이 없다).
  */
 import "server-only";
 import { getEpisodes } from "@/lib/study";
 import { getStudyAccess } from "@/lib/studyAccess";
-import { newPostNos, type StudyKind, type StudyUnseen } from "@/lib/studyNew";
+import { STUDY_KINDS, newAestheticNos, newPostNos, type StudyKind, type StudyUnseen } from "@/lib/studyNew";
+import { getAestheticPosts } from "@/lib/studyAesthetic";
 import { getScriptPosts } from "@/lib/studyScript";
 
 const SEEN_TTL_SEC = 7 * 86_400;
@@ -48,17 +49,17 @@ async function readSeen(userId: string, mark: string | null): Promise<Set<string
  */
 export async function getStudyUnseen(mark?: { kind: StudyKind; no: number }): Promise<StudyUnseen> {
   const thumb = newPostNos(getEpisodes());
-  const script = newPostNos(await getScriptPosts());
-  if (!thumb.length && !script.length) return { thumb, script };
+  const [scriptPosts, aestheticPosts] = await Promise.all([getScriptPosts(), getAestheticPosts()]);
+  const script = newPostNos(scriptPosts);
+  const aesthetic = newAestheticNos(aestheticPosts);
+  if (!thumb.length && !script.length && !aesthetic.length) return { thumb, script, aesthetic };
 
-  const { user, canScript } = await getStudyAccess();
-  if (!user) return { thumb, script: [] };
+  const { user, canScript, canAesthetic } = await getStudyAccess();
+  if (!user) return { thumb, script: [], aesthetic: [] };
 
-  const fresh: StudyUnseen = { thumb, script: canScript ? script : [] };
-  if (!fresh.thumb.length && !fresh.script.length) return fresh;
+  const fresh: StudyUnseen = { thumb, script: canScript ? script : [], aesthetic: canAesthetic ? aesthetic : [] };
+  if (STUDY_KINDS.every((k) => !fresh[k].length)) return fresh;
   const seen = await readSeen(user.id, mark && fresh[mark.kind].includes(mark.no) ? member(mark.kind, mark.no) : null);
-  return {
-    thumb: fresh.thumb.filter((no) => !seen.has(member("thumb", no))),
-    script: fresh.script.filter((no) => !seen.has(member("script", no))),
-  };
+  const left = (kind: StudyKind) => fresh[kind].filter((no) => !seen.has(member(kind, no)));
+  return { thumb: left("thumb"), script: left("script"), aesthetic: left("aesthetic") };
 }

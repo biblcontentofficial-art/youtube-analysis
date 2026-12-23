@@ -3,9 +3,9 @@
  * 네비(SiteNav)가 한 번 읽고, 회차를 열면 MarkStudySeen 이 본 것으로 적으며 바로 갱신한다.
  */
 import { useEffect, useSyncExternalStore } from "react";
-import { newPostNos, type StudyKind, type StudyPost, type StudyUnseen } from "@/lib/studyNew";
+import { STUDY_KINDS, newPostNos, type StudyKind, type StudyPost, type StudyUnseen } from "@/lib/studyNew";
 
-const NONE: StudyUnseen = { thumb: [], script: [] };
+const NONE: StudyUnseen = { thumb: [], script: [], aesthetic: [] };
 let state = NONE;
 let version = 0;
 const listeners = new Set<() => void>();
@@ -31,7 +31,7 @@ async function request(init?: RequestInit): Promise<StudyUnseen | null> {
   try {
     const r = await fetch("/api/study/new", { cache: "no-store", ...init });
     const d = r.ok ? ((await r.json()) as Partial<StudyUnseen>) : null;
-    return d && Array.isArray(d.thumb) && Array.isArray(d.script) ? { thumb: d.thumb, script: d.script } : null;
+    return d && STUDY_KINDS.every((k) => Array.isArray(d[k])) ? (d as StudyUnseen) : null;
   } catch {
     return null;
   }
@@ -45,7 +45,7 @@ export function useLoadStudyUnseen(posts: StudyPost[], userId: string | null, lo
   useEffect(() => {
     if (!loaded) return;
     if (!userId) {
-      set({ thumb: newPostNos(posts), script: [] });
+      set({ ...NONE, thumb: newPostNos(posts) });
       return;
     }
     set(NONE);

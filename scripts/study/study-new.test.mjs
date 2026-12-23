@@ -7,14 +7,15 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const t = { episodes: [], scripts: [], user: null, canScript: false, store: new Map(), ttl: new Map(), redisCalls: 0, redisDown: false, accessCalls: 0 };
+const t = { episodes: [], scripts: [], aesthetics: [], user: null, canScript: false, canAesthetic: false, store: new Map(), ttl: new Map(), redisCalls: 0, redisDown: false, accessCalls: 0 };
 globalThis.__study = t;
 const dataUrl = (src) => "data:text/javascript," + encodeURIComponent(src);
 const STUBS = {
   "server-only": "",
   "@/lib/study": "export const getEpisodes = () => globalThis.__study.episodes;",
   "@/lib/studyScript": "export const getScriptPosts = async () => globalThis.__study.scripts;",
-  "@/lib/studyAccess": "export const getStudyAccess = async () => { const t = globalThis.__study; t.accessCalls++; return { user: t.user, canScript: t.canScript }; };",
+  "@/lib/studyAesthetic": "export const getAestheticPosts = async () => globalThis.__study.aesthetics;",
+  "@/lib/studyAccess": "export const getStudyAccess = async () => { const t = globalThis.__study; t.accessCalls++; return { user: t.user, canScript: t.canScript, canAesthetic: t.canAesthetic }; };",
   "@upstash/redis": `
     const t = globalThis.__study;
     const hit = () => { t.redisCalls++; if (t.redisDown) throw new Error("down"); };
@@ -52,7 +53,7 @@ const day = (offset) => {
   return d.toISOString().slice(0, 10).replaceAll("-", ".");
 };
 function reset(over = {}) {
-  Object.assign(t, { episodes: [{ no: 9, date: day(0) }, { no: 8, date: day(-8) }], scripts: [{ no: 9, date: day(0) }], user: { id: "u1" }, canScript: true, store: new Map(), ttl: new Map(), redisCalls: 0, redisDown: false, accessCalls: 0 }, over);
+  Object.assign(t, { episodes: [{ no: 9, date: day(0) }, { no: 8, date: day(-8) }], scripts: [{ no: 9, date: day(0) }], aesthetics: [], user: { id: "u1" }, canScript: true, canAesthetic: false, store: new Map(), ttl: new Map(), redisCalls: 0, redisDown: false, accessCalls: 0 }, over);
 }
 
 test("올린 날 포함 3일(한국 시간): 22일 0시부터 24일 끝까지", () => {
@@ -66,17 +67,17 @@ test("올린 날 포함 3일(한국 시간): 22일 0시부터 24일 끝까지", 
 
 test("유료 회원: 썸네일과 원고를 각각 봐야 모두 사라진다", async () => {
   reset();
-  assert.deepEqual(await getStudyUnseen(), { thumb: [9], script: [9] });
-  assert.deepEqual(await getStudyUnseen({ kind: "thumb", no: 9 }), { thumb: [], script: [9] });
-  assert.deepEqual(await getStudyUnseen({ kind: "script", no: 9 }), { thumb: [], script: [] });
-  assert.deepEqual(await getStudyUnseen(), { thumb: [], script: [] });
+  assert.deepEqual(await getStudyUnseen(), { thumb: [9], script: [9], aesthetic: [] });
+  assert.deepEqual(await getStudyUnseen({ kind: "thumb", no: 9 }), { thumb: [], script: [9], aesthetic: [] });
+  assert.deepEqual(await getStudyUnseen({ kind: "script", no: 9 }), { thumb: [], script: [], aesthetic: [] });
+  assert.deepEqual(await getStudyUnseen(), { thumb: [], script: [], aesthetic: [] });
   assert.ok(t.ttl.get("study:seen:u1") >= 3 * 86_400);
 });
 
 test("무료 회원에게는 볼 수 없는 원고 회차를 세지 않는다", async () => {
   reset({ canScript: false });
-  assert.deepEqual(await getStudyUnseen(), { thumb: [9], script: [] });
-  assert.deepEqual(await getStudyUnseen({ kind: "thumb", no: 9 }), { thumb: [], script: [] });
+  assert.deepEqual(await getStudyUnseen(), { thumb: [9], script: [], aesthetic: [] });
+  assert.deepEqual(await getStudyUnseen({ kind: "thumb", no: 9 }), { thumb: [], script: [], aesthetic: [] });
 });
 
 test("한 계정이 봐도 다른 계정에는 그대로 보인다", async () => {
@@ -103,17 +104,35 @@ test("새 회차가 아닌 번호는 적지 않는다", async () => {
 
 test("새 회차가 없는 날에는 로그인도 Redis 도 읽지 않는다", async () => {
   reset({ episodes: [{ no: 8, date: day(-8) }], scripts: [] });
-  assert.deepEqual(await getStudyUnseen(), { thumb: [], script: [] });
+  assert.deepEqual(await getStudyUnseen(), { thumb: [], script: [], aesthetic: [] });
   assert.equal(t.accessCalls + t.redisCalls, 0);
 });
 
 test("로그아웃 방문자는 썸네일 새 회차만, Redis 는 쓰지 않는다", async () => {
   reset({ user: null, canScript: false });
-  assert.deepEqual(await getStudyUnseen({ kind: "thumb", no: 9 }), { thumb: [9], script: [] });
+  assert.deepEqual(await getStudyUnseen({ kind: "thumb", no: 9 }), { thumb: [9], script: [], aesthetic: [] });
   assert.equal(t.redisCalls, 0);
 });
 
 test("Redis 를 못 읽으면 던진다(라우트가 503, 화면은 N 을 그리지 않는다)", async () => {
   reset({ redisDown: true });
   await assert.rejects(getStudyUnseen());
+});
+
+const three = () => [{ no: 3, date: day(0) }, { no: 2, date: day(-1) }, { no: 1, date: day(-2) }];
+
+test("미감: 팀비블 회원에게 가장 새 회차 하나만 세고, 보면 사라진다", async () => {
+  reset({ aesthetics: three(), canAesthetic: true });
+  assert.deepEqual((await getStudyUnseen()).aesthetic, [3]);
+  assert.deepEqual((await getStudyUnseen({ kind: "aesthetic", no: 3 })).aesthetic, []);
+  t.aesthetics = [{ no: 4, date: day(0) }, ...t.aesthetics];
+  assert.deepEqual((await getStudyUnseen()).aesthetic, [4]);
+});
+
+test("미감: 팀비블이 아닌 유료 회원과 로그아웃 방문자에게는 세지도 적지도 않는다", async () => {
+  reset({ aesthetics: three() });
+  assert.deepEqual(await getStudyUnseen({ kind: "aesthetic", no: 3 }), { thumb: [9], script: [9], aesthetic: [] });
+  assert.equal(t.store.size, 0);
+  reset({ aesthetics: three(), user: null, canScript: false });
+  assert.deepEqual((await getStudyUnseen()).aesthetic, []);
 });

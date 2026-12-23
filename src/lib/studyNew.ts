@@ -2,7 +2,8 @@
  * 콘텐츠 스터디 새 게시물 표시(빨간 N)의 규칙. 서버와 브라우저가 같이 쓴다(자료 JSON 은 가져오지 않는다).
  * 소유자 요청 2026-12-22: "새 게시물 올리고 3일간 표시되게 해줘. 다 확인한 사람들 계정은 N 없애주고".
  */
-export type StudyKind = "thumb" | "script";
+export type StudyKind = "thumb" | "script" | "aesthetic";
+export const STUDY_KINDS: readonly StudyKind[] = ["thumb", "script", "aesthetic"];
 export type StudyPost = { no: number; date: string };
 /** 새 게시물 가운데 아직 보지 않은 회차 번호 */
 export type StudyUnseen = Record<StudyKind, number[]>;
@@ -22,4 +23,9 @@ export function newPostNos(posts: readonly StudyPost[], now: number = Date.now()
       return now >= start && now < start + STUDY_NEW_DAYS * DAY_MS;
     })
     .map((p) => p.no);
+}
+
+/** 미감 스터디는 매일 올라와서 3일 치를 다 세면 N 이 늘 붙어 있다. 가장 새 회차 하나만 센다(posts 는 최신이 맨 앞) */
+export function newAestheticNos(posts: readonly StudyPost[], now?: number): number[] {
+  return newPostNos(posts.slice(0, 1), now);
 }

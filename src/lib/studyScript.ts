@@ -1,19 +1,8 @@
 /**
- * 원고 스터디 자료(유료 회원 전용). 서버에서만 읽는다.
- * 클라이언트 컴포넌트가 이 파일을 가져오면 빌드가 멈춘다(server-only). 자료가 브라우저 묶음에 들어가지 않게 하는 장치다.
- *
- * 저장소가 공개(GitHub public)라서 자료 JSON 은 저장소에 넣지 않는다(2026-12-09).
- * Supabase Storage 비공개 버킷 study-private/scripts.json 에서 읽는다(서비스 키, 서버 전용).
- * 로컬 src/content/study/scripts.json 은 .gitignore 이고, 바꾼 뒤 `node scripts/study/upload-scripts.mjs` 로 올린다.
+ * 원고 스터디 자료(유료 회원 전용). 서버에서만 읽는다. 저장 위치와 캐시는 src/lib/studyPrivate.ts.
  */
 import "server-only";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { unstable_cache } from "next/cache";
-import { getSupabase } from "@/lib/supabase";
-
-export const STUDY_BUCKET = "study-private";
-const SCRIPTS_PATH = "scripts.json";
+import { privateStudy } from "@/lib/studyPrivate";
 
 /** 영상 큰 구성 */
 export type ScriptPart = "인트로" | "본론" | "아웃트로";
@@ -71,53 +60,10 @@ export interface ScriptStudy {
   };
 }
 
-async function loadScriptStudies(): Promise<ScriptStudy[]> {
-  const db = getSupabase();
-  if (!db) throw new Error("supabase 없음");
-  const { data, error } = await db.storage.from(STUDY_BUCKET).download(SCRIPTS_PATH);
-  if (error || !data) throw new Error(`원고 스터디 자료를 못 읽음: ${error?.message ?? "빈 응답"}`);
-  return JSON.parse(await data.text()) as ScriptStudy[];
-}
-
-// 10분 캐시. 실패는 캐시하지 않는다(던진 오류는 저장되지 않음)
-const cachedScriptStudies = unstable_cache(loadScriptStudies, ["study-scripts-v1"], {
-  revalidate: 600,
-  tags: ["study-scripts"],
-});
-
-// 새 게시물 표시(studySeen.ts)는 번호와 날짜만 필요하다. 네비가 자주 읽으므로 작은 목록을 따로 캐시한다
-const cachedScriptPosts = unstable_cache(
-  async () => (await loadScriptStudies()).map(({ no, date }) => ({ no, date })),
-  ["study-script-posts-v1"],
-  { revalidate: 600, tags: ["study-scripts"] },
-);
+const store = privateStudy<ScriptStudy>("scripts");
 
 /** 원고 회차 번호와 날짜. 읽지 못하면 빈 목록 */
-export async function getScriptPosts(): Promise<{ no: number; date: string }[]> {
-  if (process.env.NODE_ENV === "development") return (await getScriptStudies()).map(({ no, date }) => ({ no, date }));
-  try {
-    return await cachedScriptPosts();
-  } catch (e) {
-    console.error("[studyScript]", e);
-    return [];
-  }
-}
+export const getScriptPosts = store.getPosts;
 
 /** 최신 회차가 맨 앞. 읽지 못하면 빈 목록(페이지는 PaidGate 를 그린다) */
-export async function getScriptStudies(): Promise<ScriptStudy[]> {
-  // 개발 서버: 버킷에 올리기 전에 로컬 파일로 미리 본다(sync_bibllab.py 가 만든 파일, git 에는 없음)
-  if (process.env.NODE_ENV === "development") {
-    try {
-      const local = await readFile(path.join(process.cwd(), "src/content/study/scripts.json"), "utf8");
-      return JSON.parse(local) as ScriptStudy[];
-    } catch {
-      // 로컬 파일이 없으면 버킷에서 읽는다
-    }
-  }
-  try {
-    return await cachedScriptStudies();
-  } catch (e) {
-    console.error("[studyScript]", e);
-    return [];
-  }
-}
+export const getScriptStudies = store.getAll;

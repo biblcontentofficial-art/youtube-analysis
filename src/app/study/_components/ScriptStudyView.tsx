@@ -370,7 +370,7 @@ export default function ScriptStudyView({
           <h2 id="script-episodes" className="mb-6 text-h3 text-fg md:text-h2">
             전체 회차
           </h2>
-          <EpisodeList basePath="/study/script" current={study.no} items={list} />
+          <EpisodeList basePath="/study/script" kind="script" current={study.no} items={list} />
         </section>
       ) : null}
     </main>
