@@ -15,6 +15,7 @@ import nodemailer from "nodemailer";
 import { sendBillingAlert } from "./billingAlert";
 import { normalizePhone, sendSolapi, solapiReady, solapiSender } from "./solapi";
 import { getSupabase } from "./supabase";
+import { parseTeambiblGuide, type TeambiblGuide } from "./teambiblGuide";
 
 const DEFAULT_SUBJECT = "[필독] 팀 비블 이용방법을 안내드리겠습니다.";
 const FROM_NAME = "팀비블";
@@ -26,6 +27,14 @@ export type WelcomeResult = "sent" | "not_configured" | "no_email" | "failed";
 /** 환경변수의 안내문(줄바꿈만 맞추고 문구는 그대로). 없으면 "" */
 export function teambiblWelcomeText(): string {
   return (process.env.TEAMBIBL_WELCOME_TEXT ?? "").replace(/\r\n?/g, "\n").trim();
+}
+
+/**
+ * 화면(결제 완료·마이페이지)에 띄울 단톡방 주소·참여 코드. 메일과 같은 안내문에서 읽는다. 없으면 null.
+ * 멤버만 볼 내용이라 서버에서 멤버십이 유효한 것을 확인한 뒤에만 부른다.
+ */
+export function teambiblGuide(): TeambiblGuide | null {
+  return parseTeambiblGuide(teambiblWelcomeText());
 }
 
 function esc(s: string): string {

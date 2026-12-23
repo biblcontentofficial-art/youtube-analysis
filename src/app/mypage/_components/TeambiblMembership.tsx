@@ -1,10 +1,13 @@
 /**
  * 마이페이지 '팀비블 멤버십' 카드. 멤버십 행이 있는 회원에게만 보인다(없으면 섹션을 그리지 않는다).
  * loadMyMembership 이 서버에서 읽고, 카드는 그리기만 한다. 해지·해지 취소 버튼은 TeambiblMembershipActions(클라이언트).
+ * 멤버십이 열려 있으면 단톡방 입장 버튼과 참여 코드도 보인다(주소·코드는 환경변수, teambiblGuide.ts).
  * 근거: DESIGN.md 6.7 앱 카드 · 6.12 배지 · 6.5 글자 링크
  */
 import Link from "next/link";
 import { badgeClass, type BadgeTone } from "@/components/ui/badge";
+import { buttonClass } from "@/components/ui/button";
+import { KakaoTalkIcon } from "@/components/ui/icons";
 import {
   TEAMBIBL_GRACE_DAYS,
   TEAMBIBL_MONTHLY_AMOUNT,
@@ -14,6 +17,8 @@ import {
   type MembershipStatus,
 } from "@/lib/teambibl";
 import { getMembership } from "@/lib/teambiblBilling";
+import { GUIDE_CHAT_BUTTON, GUIDE_CHAT_RULES, GUIDE_CHAT_TITLE, GUIDE_MEETING_TEXT, type TeambiblGuide } from "@/lib/teambiblGuide";
+import { teambiblGuide } from "@/lib/teambiblWelcome";
 import TeambiblMembershipActions from "./TeambiblMembershipActions";
 
 export interface MyMembership {
@@ -26,6 +31,8 @@ export interface MyMembership {
   /** past_due: 다시 시도하는 마지막 날 */
   retryUntil: string;
   canResume: boolean;
+  /** 단톡방 주소·참여 코드. 멤버십이 열려 있을 때만 채운다 */
+  guide: TeambiblGuide | null;
 }
 
 export async function loadMyMembership(userId: string): Promise<MyMembership | null> {
@@ -42,6 +49,7 @@ export async function loadMyMembership(userId: string): Promise<MyMembership | n
       nextBilling: formatKoDay(m.next_billing_at),
       retryUntil: formatKoDay(retryEnd),
       canResume: m.status === "canceled" && open && !!m.billing_key,
+      guide: open ? teambiblGuide() : null,
     };
   } catch {
     return null;
@@ -94,6 +102,28 @@ export function TeambiblMembershipCard({ membership: m }: { membership: MyMember
       )}
       {!m.open && m.status !== "past_due" && (
         <p className="mt-3 text-body-sm text-fg-2">{m.periodEnd ? `${m.periodEnd}에 멤버십이 끝났습니다.` : "멤버십이 끝났습니다."}</p>
+      )}
+
+      {m.open && m.guide && (
+        <div className="mt-5 border-t border-line pt-5">
+          <h4 className="text-ui font-semibold text-fg">{GUIDE_CHAT_TITLE}</h4>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <a href={m.guide.chatUrl} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "kakao" })}>
+              <KakaoTalkIcon size={20} />
+              {GUIDE_CHAT_BUTTON}
+            </a>
+            {m.guide.chatCode && (
+              <p className="text-body-sm text-fg-2">
+                참여 코드 <span className="tnum ml-1 select-all text-ui font-semibold text-fg">{m.guide.chatCode}</span>
+              </p>
+            )}
+          </div>
+          <ul className="mt-3 space-y-1 text-body-sm text-fg-2">
+            {[...GUIDE_CHAT_RULES, GUIDE_MEETING_TEXT].map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">

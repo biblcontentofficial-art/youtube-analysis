@@ -26,6 +26,10 @@ export const TOSS_BTN =
 export const TOSS_BTN_2 =
   "inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-toss-bg px-5 text-[17px] font-semibold text-toss-ink-2 transition-colors duration-150 hover:bg-toss-line";
 
+/** 카카오톡으로 가는 버튼(단톡방 입장). 노란 면은 카카오 버튼에만 쓴다(DESIGN.md 브랜드 예외) */
+export const TOSS_BTN_KAKAO =
+  "inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-kakao px-5 text-[17px] font-semibold text-kakao-ink transition-colors duration-150 hover:bg-kakao-hover";
+
 export const TOSS_LINK = "font-medium text-toss-blue-active underline underline-offset-2 hover:text-toss-blue";
 
 /** 안내 상자: 오류(빨강 글자) · 알림(회색) */

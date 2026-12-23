@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { membershipOpensVod } from "@/lib/teambibl";
 import { getMembership, latestTeambiblPayment } from "@/lib/teambiblBilling";
+import { teambiblGuide } from "@/lib/teambiblWelcome";
 import DoneView from "../_components/DoneView";
 
 export const dynamic = "force-dynamic";
@@ -23,5 +24,6 @@ export default async function TeambiblDonePage() {
   const [m, pay] = await Promise.all([getMembership(userId), latestTeambiblPayment(userId).catch(() => null)]);
   if (!m || m.status !== "active" || !membershipOpensVod(m)) redirect("/payment/teambibl");
 
-  return <DoneView m={m} pay={pay} />;
+  // 멤버십이 열린 것을 위에서 확인한 뒤에만 단톡방 주소·코드를 넘긴다
+  return <DoneView m={m} pay={pay} guide={teambiblGuide()} />;
 }
