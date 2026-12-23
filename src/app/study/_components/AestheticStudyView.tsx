@@ -1,5 +1,5 @@
 /**
- * 미감 스터디 한 회차(팀비블 전용): 오늘의 주제 → 볼 것 셋(볼 것 · 왜 좋은가 · 내 채널에 쓰기) → 오늘의 질문 → 지난 회차.
+ * 미감 스터디 한 회차(팀비블 전용): 이번 주 주제 → 볼 것 셋(볼 것 · 왜 좋은가 · 내 채널에 쓰기) → 이번 주 질문 → 지난 회차.
  * 유튜브 영상은 그 자리에서 재생한다. 기사 사진은 남의 저작물이라 싣지 않고, 대표 사진의 색 비율만 보여 주고 원문으로 보낸다.
  * 서버 컴포넌트로만 그린다(자료가 브라우저 묶음에 들어가지 않게, src/lib/studyPrivate.ts).
  */
@@ -11,7 +11,6 @@ import EpisodeList from "./EpisodeList";
 import StudyVideoPlayer from "./StudyVideoPlayer";
 
 const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
-const weekday = (date: string) => "일월화수목금토"[new Date(`${date.replaceAll(".", "-")}T00:00:00Z`).getUTCDay()];
 
 function ColorBar({ colors }: { colors: { hex: string; pct: number }[] }) {
   return (
@@ -78,7 +77,7 @@ export default function AestheticStudyView({ study, studies }: { study: Aestheti
     <main id="main" className="mx-auto max-w-wide px-6 pb-24 lg:px-8">
       <section aria-labelledby="aesthetic-title" className="py-10 md:py-14">
         <p className="tnum text-body-sm text-fg-3">
-          {study.no}회 · {study.date} {weekday(study.date)}요일 · 모두 {study.items.reduce((a, i) => a + i.min, 0)}분
+          {study.no}회 · {study.date} · 모두 {study.items.reduce((a, i) => a + i.min, 0)}분
         </p>
         <h2 id="aesthetic-title" className="mt-3 text-h2 text-fg md:text-h1">
           {study.axis}
@@ -90,9 +89,9 @@ export default function AestheticStudyView({ study, studies }: { study: Aestheti
         <Item key={item.url} item={item} no={k + 1} />
       ))}
 
-      <section aria-label="오늘의 질문" className="grid gap-10 border-t border-line pt-10 md:pt-14 lg:grid-cols-2 lg:gap-12">
+      <section aria-label="이번 주 질문" className="grid gap-10 border-t border-line pt-10 md:pt-14 lg:grid-cols-2 lg:gap-12">
         <div>
-          <h2 className="text-body-sm font-semibold text-fg-3">오늘의 질문</h2>
+          <h2 className="text-body-sm font-semibold text-fg-3">이번 주 질문</h2>
           <p className="mt-3 text-title text-fg">{study.question}</p>
         </div>
         {go ? (
@@ -115,7 +114,7 @@ export default function AestheticStudyView({ study, studies }: { study: Aestheti
 
       {studies.length > 1 ? (
         <section aria-labelledby="aesthetic-list" className="pt-16 md:pt-24">
-          <SectionHeader caption="매일 한 회씩 쌓입니다" label="ARCHIVE" />
+          <SectionHeader caption="매주 한 회씩 쌓입니다" label="ARCHIVE" />
           <h2 id="aesthetic-list" className="mb-8 text-h3 text-fg md:text-h2">
             전체 회차
           </h2>

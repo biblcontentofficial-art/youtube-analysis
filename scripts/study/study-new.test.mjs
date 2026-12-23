@@ -119,9 +119,9 @@ test("Redis 를 못 읽으면 던진다(라우트가 503, 화면은 N 을 그리
   await assert.rejects(getStudyUnseen());
 });
 
-const three = () => [{ no: 3, date: day(0) }, { no: 2, date: day(-1) }, { no: 1, date: day(-2) }];
+const three = () => [{ no: 3, date: day(0) }, { no: 2, date: day(-7) }, { no: 1, date: day(-14) }];
 
-test("미감: 팀비블 회원에게 가장 새 회차 하나만 세고, 보면 사라진다", async () => {
+test("미감: 팀비블 회원에게 새 회차를 세고, 보면 사라진다", async () => {
   reset({ aesthetics: three(), canAesthetic: true });
   assert.deepEqual((await getStudyUnseen()).aesthetic, [3]);
   assert.deepEqual((await getStudyUnseen({ kind: "aesthetic", no: 3 })).aesthetic, []);

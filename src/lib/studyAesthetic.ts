@@ -1,6 +1,6 @@
 /**
  * 미감 스터디 자료(팀비블 등급 전용, 소유자 요청 2026-12-23). 서버에서만 읽는다. 저장 위치와 캐시는 src/lib/studyPrivate.ts.
- * 비블 허브 `미감/sync_site.py` 가 매일 만드는 호(미감/호/<날짜>.json)를 회원용 문장으로 옮겨 올린다.
+ * 비블 허브 `미감/sync_site.py` 가 매일 만드는 호(미감/호/<날짜>.json) 가운데 한 주에 하나를 골라 회원용 문장으로 올린다.
  */
 import "server-only";
 import { privateStudy } from "@/lib/studyPrivate";
@@ -27,7 +27,7 @@ export interface AestheticStudy {
   no: number;
   /** '2026.12.23' */
   date: string;
-  /** 요일마다 정해진 주제 */
+  /** 글자와 배치, 사진과 빛, 브랜드처럼 그 회차의 주제 */
   axis: string;
   lead: string;
   items: AestheticItem[];

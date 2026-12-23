@@ -24,8 +24,3 @@ export function newPostNos(posts: readonly StudyPost[], now: number = Date.now()
     })
     .map((p) => p.no);
 }
-
-/** 미감 스터디는 매일 올라와서 3일 치를 다 세면 N 이 늘 붙어 있다. 가장 새 회차 하나만 센다(posts 는 최신이 맨 앞) */
-export function newAestheticNos(posts: readonly StudyPost[], now?: number): number[] {
-  return newPostNos(posts.slice(0, 1), now);
-}

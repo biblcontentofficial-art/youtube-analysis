@@ -5,7 +5,7 @@
 import type { Metadata } from "next";
 import { getStudyAccess } from "@/lib/studyAccess";
 import { pickByNo } from "@/lib/study";
-import { newAestheticNos } from "@/lib/studyNew";
+import { newPostNos } from "@/lib/studyNew";
 import { getAestheticStudies } from "@/lib/studyAesthetic";
 import AestheticStudyView from "../_components/AestheticStudyView";
 import { LoginGate, TeamGate } from "../_components/StudyGate";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "미감 스터디 · 비블 스터디",
-  description: "보는 눈을 기르는 읽을거리와 영상을 매일 골라 정리합니다.",
+  description: "보는 눈을 기르는 읽을거리와 영상을 매주 골라 정리합니다.",
 };
 
 export default async function AestheticStudyPage({ searchParams }: { searchParams: { ep?: string | string[] } }) {
@@ -34,7 +34,7 @@ export default async function AestheticStudyPage({ searchParams }: { searchParam
   }
   return (
     <>
-      {newAestheticNos(studies).includes(study.no) && <MarkStudySeen kind="aesthetic" no={study.no} />}
+      {newPostNos(studies).includes(study.no) && <MarkStudySeen kind="aesthetic" no={study.no} />}
       <AestheticStudyView study={study} studies={studies} />
     </>
   );

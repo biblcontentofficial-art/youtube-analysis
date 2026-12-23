@@ -7,7 +7,7 @@
 import "server-only";
 import { getEpisodes } from "@/lib/study";
 import { getStudyAccess } from "@/lib/studyAccess";
-import { STUDY_KINDS, newAestheticNos, newPostNos, type StudyKind, type StudyUnseen } from "@/lib/studyNew";
+import { STUDY_KINDS, newPostNos, type StudyKind, type StudyUnseen } from "@/lib/studyNew";
 import { getAestheticPosts } from "@/lib/studyAesthetic";
 import { getScriptPosts } from "@/lib/studyScript";
 
@@ -51,7 +51,7 @@ export async function getStudyUnseen(mark?: { kind: StudyKind; no: number }): Pr
   const thumb = newPostNos(getEpisodes());
   const [scriptPosts, aestheticPosts] = await Promise.all([getScriptPosts(), getAestheticPosts()]);
   const script = newPostNos(scriptPosts);
-  const aesthetic = newAestheticNos(aestheticPosts);
+  const aesthetic = newPostNos(aestheticPosts);
   if (!thumb.length && !script.length && !aesthetic.length) return { thumb, script, aesthetic };
 
   const { user, canScript, canAesthetic } = await getStudyAccess();
