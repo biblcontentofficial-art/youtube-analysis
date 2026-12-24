@@ -1,5 +1,24 @@
 /** @type {import('next').NextConfig} */
 
+// 미감 스터디가 원문 서버에서 바로 불러오는 기사 대표 사진의 주소(소유자 요청 2026-12-24). 비블 허브 미감/feeds.py 의 매체와 짝이다.
+// 비블 허브 미감/sync_site.py 가 이 목록을 읽어, 없는 주소의 사진은 싣지 않는다.
+const STUDY_PHOTO_HOSTS = [
+  "https://minimalissimo.com",
+  "https://leibal.com",
+  "https://openhouse-magazine.com",
+  "https://www.ignant.com",
+  "https://cdn.mos.cms.futurecdn.net",
+  "https://s3files.core77.com",
+  "https://bpando.org",
+  "https://m.itsnicethat.com",
+  "https://www.typewolf.com",
+  "https://assets.awwwards.com",
+  "https://posterhouse.org",
+  "https://image-cdn.hypb.st",
+  "https://images.adsttc.com",
+  "https://design-plus.storage.googleapis.com",
+];
+
 const securityHeaders = [
   // 클릭재킹 방지
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
@@ -24,7 +43,7 @@ const securityHeaders = [
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pay.toss.im https://js.tosspayments.com https://cpay.payple.kr https://testcpay.payple.kr https://t1.kakaocdn.net",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://i.ytimg.com https://yt3.ggpht.com https://yt3.googleusercontent.com https://lh3.googleusercontent.com https://k.kakaocdn.net https://*.kakaocdn.net https://*.supabase.co",
+      `img-src 'self' data: blob: https://i.ytimg.com https://yt3.ggpht.com https://yt3.googleusercontent.com https://lh3.googleusercontent.com https://k.kakaocdn.net https://*.kakaocdn.net https://*.supabase.co ${STUDY_PHOTO_HOSTS.join(" ")}`,
       "frame-src 'self' https://pay.toss.im https://event.tosspayments.com https://*.tosspayments.com https://cpay.payple.kr https://testcpay.payple.kr https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com",
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.upstash.io https://api.tosspayments.com https://event.tosspayments.com https://*.tosspayments.com https://api.portone.io https://core-api.portone.io",
       // 커뮤니티 첨부 영상은 /api/community/media → Supabase 서명 URL 로 리다이렉트되므로 최종 출처도 허용해야 한다

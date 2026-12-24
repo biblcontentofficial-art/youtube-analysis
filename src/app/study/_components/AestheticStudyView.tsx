@@ -1,6 +1,6 @@
 /**
  * 미감 스터디 한 회차(팀비블 전용): 이번 주 주제 → 기사·영상 셋(내용 · 볼 만한 이유 · 따라 해 보기) → 이번 주 질문 → 지난 회차.
- * 유튜브 영상은 그 자리에서 재생한다. 기사 사진은 남의 저작물이라 싣지 않고, 대표 사진의 색 비율만 보여 주고 원문으로 보낸다.
+ * 유튜브 영상은 그 자리에서 재생한다. 기사는 원문의 대표 사진을 원문 서버에서 바로 불러와 출처와 함께 보여 준다(소유자 요청 2026-12-24).
  * 서버 컴포넌트로만 그린다(자료가 브라우저 묶음에 들어가지 않게, src/lib/studyPrivate.ts).
  */
 import { SectionHeader } from "@/components/ui/section-header";
@@ -12,19 +12,25 @@ import StudyVideoPlayer from "./StudyVideoPlayer";
 
 const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
 
-function ColorBar({ colors }: { colors: { hex: string; pct: number }[] }) {
+/** 원문의 대표 사진. 누르면 원문이 열린다. 사진을 못 불러오면 뒤에 있는 매체 이름이 보인다 */
+function Photo({ item, image }: { item: AestheticItem; image: NonNullable<AestheticItem["image"]> }) {
   return (
     <figure>
-      <div
-        role="img"
-        aria-label={`대표 사진의 색 비율, ${colors.map((c) => `${c.hex} ${c.pct}%`).join(", ")}`}
-        className="flex aspect-[2/1] overflow-hidden rounded-panel border border-line md:aspect-video"
+      {/* 같은 링크가 아래 '원문 보러 가기'에 있어 키보드와 화면 낭독기에서는 건너뛴다 */}
+      <a
+        href={item.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="relative flex items-center justify-center overflow-hidden rounded-panel border border-line bg-surface text-body text-fg-3"
+        style={{ aspectRatio: Math.max(image.w / image.h, 0.8) }}
       >
-        {colors.map((c) => (
-          <span key={c.hex} style={{ backgroundColor: c.hex, flexGrow: c.pct }} className="basis-0" />
-        ))}
-      </div>
-      <figcaption className="mt-3 text-body-sm text-fg-3">대표 사진에 많이 쓰인 색 순서입니다</figcaption>
+        {item.site}
+        {/* eslint-disable-next-line @next/next/no-img-element -- 남의 사진이라 우리 서버(next/image)를 거치지 않고 원문에서 바로 연다 */}
+        <img src={image.src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
+      </a>
+      <figcaption className="mt-3 text-body-sm text-fg-3">사진 출처 {item.site}</figcaption>
     </figure>
   );
 }
@@ -40,8 +46,8 @@ function Item({ item, no }: { item: AestheticItem; no: number }) {
       <div className="min-w-0">
         {item.videoId ? (
           <StudyVideoPlayer key={item.videoId} id={item.videoId} title={item.title} image={thumb(item.videoId)} alt="" duration={`${item.min}분`} />
-        ) : item.colors?.length ? (
-          <ColorBar colors={item.colors} />
+        ) : item.image ? (
+          <Photo item={item} image={item.image} />
         ) : null}
       </div>
       <div className="min-w-0">

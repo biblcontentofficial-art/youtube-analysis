@@ -19,8 +19,8 @@ export interface AestheticItem {
   use: string;
   /** 유튜브 영상이면 그 자리에서 재생한다 */
   videoId?: string;
-  /** 기사 대표 사진에서 넓은 순서로 뽑은 색. 남의 사진은 싣지 않고 색 비율만 보여 준다 */
-  colors?: { hex: string; pct: number }[];
+  /** 기사 대표 사진(og:image). 복사해 두지 않고 원문 서버에서 바로 불러온다. 주소는 next.config.mjs 의 STUDY_PHOTO_HOSTS 안에 있어야 한다 */
+  image?: { src: string; w: number; h: number };
 }
 
 export interface AestheticStudy {
