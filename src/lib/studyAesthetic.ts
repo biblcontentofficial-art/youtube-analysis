@@ -27,7 +27,7 @@ export interface AestheticStudy {
   no: number;
   /** '2026.12.23' */
   date: string;
-  /** 글자와 배치, 사진과 빛, 브랜드처럼 그 회차의 주제 */
+  /** 타이포그래피, 사진과 라이팅, 브랜드처럼 그 회차의 주제 */
   axis: string;
   lead: string;
   items: AestheticItem[];

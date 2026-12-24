@@ -82,6 +82,7 @@ export default function AestheticStudyView({ study, studies }: { study: Aestheti
   return (
     <main id="main" className="mx-auto max-w-wide px-6 pb-24 lg:px-8">
       <section aria-labelledby="aesthetic-title" className="py-10 md:py-14">
+        <p className="mb-10 text-body text-fg-2 md:mb-14">사진, 글자, 공간, 브랜드에서 잘 만든 것을 골라 왜 좋은지 같이 봅니다.</p>
         <p className="tnum text-body-sm text-fg-3">
           {study.no}회 · {study.date} · 다 보면 {study.items.reduce((a, i) => a + i.min, 0)}분
         </p>
