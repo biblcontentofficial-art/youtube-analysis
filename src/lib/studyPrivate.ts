@@ -26,9 +26,9 @@ export function privateStudy<T extends StudyPost>(name: "scripts" | "aesthetics"
   const toPosts = (list: T[]): StudyPost[] => list.map(({ no, date }) => ({ no, date }));
 
   // 10분 캐시. 실패는 캐시하지 않는다(던진 오류는 저장되지 않음).
-  // 자료의 모양이 바뀌면 아래 번호(v2)를 올려 배포한다. 안 올리면 새 화면이 최대 10분 동안 옛 자료를 그린다
+  // 자료의 모양이 바뀌면 아래 번호(v3)를 올려 배포한다. 안 올리면 새 화면이 최대 10분 동안 옛 자료를 그린다
   const options = { revalidate: 600, tags: [`study-${name}`] };
-  const cachedAll = unstable_cache(load, [`study-${name}-v2`], options);
+  const cachedAll = unstable_cache(load, [`study-${name}-v3`], options);
   // 새 게시물 표시(studySeen.ts)는 번호와 날짜만 필요하다. 네비가 자주 읽으므로 작은 목록을 따로 캐시한다
   const cachedPosts = unstable_cache(async () => toPosts(await load()), [`study-${name}-posts-v1`], options);
 

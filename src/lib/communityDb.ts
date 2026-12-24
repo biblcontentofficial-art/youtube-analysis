@@ -16,6 +16,7 @@ import {
   type Viewer,
   GUEST_MEMBERSHIP,
   gradeForPoints,
+  MAX_COMMENT_LEN,
   PAGE_SIZE,
   POINT_RULES,
   BRAND_AUTHOR_EMAILS,
@@ -138,6 +139,59 @@ export async function getComments(postId: string): Promise<CommunityComment[]> {
     .eq("status", "published")
     .order("created_at", { ascending: true });
   return (data ?? []) as CommunityComment[];
+}
+
+export type AddCommentResult = { id: string } | { status: number; message: string };
+
+/**
+ * 댓글·답글 한 개를 저장한다(내용 검사, 답글이면 부모가 같은 글의 댓글인지 확인). 읽기 권한은 부르는 쪽에서 먼저 본다.
+ * 커뮤니티 글(/api/community/comments)과 콘텐츠 스터디(/api/study/comments)가 같이 쓴다.
+ */
+export async function addComment(input: {
+  postId: string;
+  content: unknown;
+  parentId?: unknown;
+  authorId: string;
+  authorName: string;
+}): Promise<AddCommentResult> {
+  const db = getSupabase();
+  if (!db) return { status: 500, message: "DB 미연결" };
+
+  const content = String(input.content ?? "").trim();
+  if (!content) return { status: 400, message: "댓글 내용을 입력해주세요." };
+  if (content.length > MAX_COMMENT_LEN) {
+    return { status: 400, message: `댓글은 ${MAX_COMMENT_LEN}자 이내로 입력해주세요.` };
+  }
+
+  const parentId = String(input.parentId ?? "").trim() || null;
+  if (parentId) {
+    const { data: parent } = await db
+      .from("community_comments")
+      .select("id, post_id, status")
+      .eq("id", parentId)
+      .maybeSingle();
+    if (!parent || parent.post_id !== input.postId || parent.status !== "published") {
+      return { status: 400, message: "답글을 달 댓글을 찾을 수 없습니다." };
+    }
+  }
+
+  const { data, error } = await db
+    .from("community_comments")
+    .insert({
+      post_id: input.postId,
+      parent_id: parentId,
+      author_id: input.authorId,
+      author_name: input.authorName,
+      content,
+      status: "published",
+    })
+    .select("id")
+    .single();
+  if (error) {
+    console.error("[community:comment-create]", error.message);
+    return { status: 500, message: "댓글 작성에 실패했습니다." };
+  }
+  return { id: data.id as string };
 }
 
 export async function getAttachments(postId: string): Promise<Attachment[]> {

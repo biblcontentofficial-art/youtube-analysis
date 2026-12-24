@@ -7,15 +7,17 @@
  * - 구간마다 있던 '문장 역할 순서' 칩은 뺐다. 왼쪽에 세운 역할 이름을 위에서 아래로 읽으면 같은 순서다.
  * - 주장·결론 줄만 굵은 흰 글자. 훑어볼 때 멈출 곳이다.
  * - 목차(ScriptToc)로 바로 옮겨 간다. 옮기는 틀과 적용한 예는 한 줄에 나란히 둔다.
+ * 2026-12-24 소유자 요청 '글의 구조가 핵심, 시각화해서 모양으로': '이 원고의 구조' 맨 위에 구조 모양(ScriptShape)과 읽는 법을 둔다.
  * '반복 순서(loop)'·'끝까지 보게 하는 장치(devices)' 칸은 2026-12-09 소유자 요청으로 뺐다(자료에 있어도 그리지 않음).
  * 서버 컴포넌트로만 그린다(자료가 브라우저 묶음에 들어가지 않게, src/lib/studyScript.ts).
  */
 import type { ReactNode } from "react";
 import { SectionHeader } from "@/components/ui/section-header";
 import { cx } from "@/components/ui/button";
-import type { ScriptBeat, ScriptMove, ScriptStudy } from "@/lib/studyScript";
+import type { ScriptBeat, ScriptMove, ScriptStudy, ShapeCell, ShapeKind } from "@/lib/studyScript";
 import EpisodeList, { type EpisodeListItem } from "./EpisodeList";
 import StudyVideoPlayer from "./StudyVideoPlayer";
+import ScriptShape, { ShapeFigure, type ShapeItem } from "./ScriptShape";
 import ScriptToc, { type TocItem } from "./ScriptToc";
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -85,6 +87,49 @@ function toChapters(study: ScriptStudy): Chapter[] {
   return out;
 }
 
+/** 구조 모양을 읽는 법. 근거와 쓰는 기준은 04_스터디/글의구조_이론.md */
+const SHAPE_GUIDE: { name: string; desc: string; kind: ShapeKind; cells: ShapeCell[] }[] = [
+  {
+    name: "위에서 좁아지는 모양",
+    desc: "인트로입니다. 누구나 아는 넓은 말로 시작해 오늘 다룰 1가지로 좁힙니다. 처음부터 좁은 이야기를 꺼내면 자기 이야기로 듣는 사람이 적어집니다.",
+    kind: "narrow",
+    cells: ["넓은 말", "오늘 이야기"],
+  },
+  {
+    name: "아래로 넓어지는 모양",
+    desc: "아웃트로입니다. 본론에서 한 구체적인 이야기를 누구에게나 통하는 말로 다시 넓힙니다. 짧고 재미있는 영상은 넓히지 않고 바로 끊기도 합니다.",
+    kind: "widen",
+    cells: ["본론 정리", "모두에게 하는 말"],
+  },
+  {
+    name: "나란한 칸",
+    desc: "순서를 바꿔도 되는 나열입니다. 추천이나 총정리에 맞습니다. 칸끼리 이어지지 않아 잊기 쉬우니, 칸마다 같은 순서로 말하고 앞뒤에서 하나로 묶어 줍니다.",
+    kind: "list",
+    cells: ["하나", "둘", "셋"],
+  },
+  {
+    name: "화살표 칸",
+    desc: "앞을 들어야 뒤가 이해되는 순서입니다. 시간, 원인과 결과, 질문과 답이 여기에 들어갑니다. 내용이 이어져 있어서 나열보다 잘 기억됩니다.",
+    kind: "order",
+    cells: ["원인", "과정", "결과"],
+  },
+  {
+    name: "마주 보는 칸",
+    desc: "둘을 견주는 대조입니다. 무엇이 다른지 바로 보여서, 고르는 기준이나 흔한 착각을 이야기할 때 맞습니다.",
+    kind: "versus",
+    cells: ["이쪽", "저쪽"],
+  },
+  {
+    name: "점선 칸과 흰 칸",
+    desc: "점선은 질문이나 의심이고 흰색은 이 원고의 답입니다. 이야기나 실험은 둘 사이를 멀게 두어 궁금하게 만들고, 방법을 알려 주는 영상은 답을 앞쪽에 둡니다.",
+    kind: "order",
+    cells: [
+      { t: "질문", as: "ask" },
+      { t: "답", as: "answer" },
+    ],
+  },
+];
+
 /** 이름표 + 값 한 줄: 역할 순서 · 전개 방식 */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -147,11 +192,14 @@ export default function ScriptStudyView({
   study,
   image,
   list,
+  comments,
 }: {
   study: ScriptStudy;
   /** 같은 회차 썸네일(public/study/NNN.jpg) */
   image?: string;
   list: EpisodeListItem[];
+  /** 이 회차 댓글(StudyComments) */
+  comments: ReactNode;
 }) {
   const { video: v, total, frame } = study;
   const chapters = toChapters(study);
@@ -166,6 +214,10 @@ export default function ScriptStudyView({
     { id: "script-frame", label: frame.title },
   ];
   const steps = study.steps ?? [];
+  const shapeItems: ShapeItem[] = (study.shape?.map ?? []).flatMap((block) => {
+    const c = chapters.find((x) => x.name === block.at);
+    return c ? [{ ...block, title: c.title, href: `#${c.id}`, time: `${c.start}~${c.end} · 전체의 ${pct(c.sec, total)}%` }] : [];
+  });
 
   return (
     <main id="main" className="mx-auto max-w-wide px-6 pb-24 lg:px-8">
@@ -254,6 +306,51 @@ export default function ScriptStudyView({
               <h2 id="script-structure-title" className="text-h3 text-fg md:text-h2">
                 이 원고의 구조
               </h2>
+              {study.shape && shapeItems.length ? (
+                <div className="mb-14 mt-8">
+                  <h3 className="text-title text-fg md:text-h3">{study.shape.name}</h3>
+                  <p className="mt-3 max-w-reading text-body text-fg-1 md:text-lead">{study.shape.why}</p>
+                  <p className="mt-6 text-body-sm text-fg-3">
+                    <span className="pointer-coarse:hidden">모양에 마우스를 올리면</span>
+                    <span className="hidden pointer-coarse:inline">모양을 누르면</span> 그 자리에서 어떤 이야기를 했는지 나옵니다.
+                  </p>
+                  <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-fg-2">
+                    <li className="flex items-center gap-2">
+                      <span aria-hidden="true" className="h-3.5 w-6 border border-dashed border-line-control" />
+                      질문이나 의심
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span aria-hidden="true" className="h-3.5 w-6 bg-accent" />이 원고의 답
+                    </li>
+                    <li>폭이 넓으면 원칙이나 결론, 좁으면 사례나 방법</li>
+                  </ul>
+                  <div className="mt-6">
+                    <ScriptShape key={study.no} items={shapeItems} />
+                  </div>
+                  <details className="group mt-8 border-y border-line">
+                    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-ui font-semibold text-fg [&::-webkit-details-marker]:hidden">
+                      모양 읽는 법
+                      <span aria-hidden="true" className="text-body-sm font-normal text-fg-3 group-open:hidden">
+                        펼치기
+                      </span>
+                      <span aria-hidden="true" className="hidden text-body-sm font-normal text-fg-3 group-open:inline">
+                        접기
+                      </span>
+                    </summary>
+                    <ul className="grid gap-x-10 gap-y-9 pb-9 pt-3 md:grid-cols-2">
+                      {SHAPE_GUIDE.map((g) => (
+                        <li key={g.name} className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-5 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                          <ShapeFigure kind={g.kind} cells={g.cells} wide compact />
+                          <div>
+                            <h4 className="text-body font-bold text-fg">{g.name}</h4>
+                            <p className="mt-1 text-ui text-fg-2">{g.desc}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </div>
+              ) : null}
               <dl className="mt-8 grid gap-4 md:grid-cols-2">
                 {study.structure.map((row) => (
                   <div key={row.label} className="rounded-panel border border-line bg-surface p-5 md:p-7">
@@ -363,6 +460,8 @@ export default function ScriptStudyView({
           </section>
         </div>
       </div>
+
+      {comments}
 
       {list.length > 1 ? (
         <section aria-labelledby="script-episodes" className="pt-16 md:pt-20">

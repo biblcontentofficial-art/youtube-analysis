@@ -55,19 +55,22 @@ async function readMessage(res: Response, fallback: string): Promise<string> {
   return data?.message ?? fallback;
 }
 
-const API_ACTIONS: CommentActions = {
-  async submit(body) {
-    try {
-      const res = await fetch("/api/community/comments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      return res.ok ? null : await readMessage(res, "댓글을 등록하지 못했습니다.");
-    } catch {
-      return NETWORK_ERROR;
-    }
-  },
+/** 댓글 등록 요청. 스터디 댓글(StudyCommentForm)도 주소만 바꿔 같이 쓴다 */
+export async function postComment(url: string, body: Record<string, unknown>): Promise<string | null> {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.ok ? null : await readMessage(res, "댓글을 등록하지 못했습니다.");
+  } catch {
+    return NETWORK_ERROR;
+  }
+}
+
+export const API_ACTIONS: CommentActions = {
+  submit: (body) => postComment("/api/community/comments", body),
   async remove(commentId) {
     try {
       const res = await fetch(`/api/community/comments/${commentId}`, { method: "DELETE" });

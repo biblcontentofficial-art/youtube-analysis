@@ -7,6 +7,7 @@ import { getStudyAccess } from "@/lib/studyAccess";
 import { getEpisodes, pickByNo } from "@/lib/study";
 import { newPostNos } from "@/lib/studyNew";
 import { getScriptStudies } from "@/lib/studyScript";
+import StudyComments from "../_components/StudyComments";
 import ScriptStudyView from "../_components/ScriptStudyView";
 import { LoginGate, PaidGate } from "../_components/StudyGate";
 import { MarkStudySeen } from "../_components/StudyNewBadge";
@@ -38,6 +39,7 @@ export default async function ScriptStudyPage({ searchParams }: { searchParams: 
           sub: s.video.title,
           image: images.get(s.no),
         }))}
+        comments={<StudyComments kind="script" no={study.no} user={user} />}
       />
     </>
   );

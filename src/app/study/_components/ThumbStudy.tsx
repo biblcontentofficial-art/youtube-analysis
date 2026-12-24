@@ -2,6 +2,7 @@
  * 썸네일 스터디 한 회차: 영상·수치 → 이번 구조(쓰는 내용 · 원본 · 적용 예) → 주제별 활용 → 전체 회차.
  * 분석 글은 넣지 않는다(워크스페이스 04_스터디/README.md 작성 규칙). 흰 글자는 지금 쓸 것(적용 예·예시 마지막 줄)에만.
  */
+import type { ReactNode } from "react";
 import { SectionHeader } from "@/components/ui/section-header";
 import { cx } from "@/components/ui/button";
 import type { StudyEpisode, StudyTopic, StudyVideo, TopicHistoryItem } from "@/lib/study";
@@ -74,11 +75,14 @@ export default function ThumbStudy({
   episodes,
   topics,
   history,
+  comments,
 }: {
   episode: StudyEpisode;
   episodes: StudyEpisode[];
   topics: StudyTopic[];
   history: Record<string, TopicHistoryItem[]>;
+  /** 이 회차 댓글(StudyComments) */
+  comments: ReactNode;
 }) {
   const v = episode.video;
   return (
@@ -153,6 +157,8 @@ export default function ThumbStudy({
         </h2>
         <TopicExplorer episodeNo={episode.no} uses={episode.uses} topics={topics} history={history} />
       </section>
+
+      {comments}
 
       <section aria-labelledby="study-episodes" className="pt-16 md:pt-24">
         <SectionHeader caption={`지금까지 ${episodes.length}회`} label="EPISODES" />

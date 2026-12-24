@@ -7,6 +7,7 @@ import { getStudyAccess } from "@/lib/studyAccess";
 import { pickByNo } from "@/lib/study";
 import { newPostNos } from "@/lib/studyNew";
 import { getAestheticStudies } from "@/lib/studyAesthetic";
+import StudyComments from "../_components/StudyComments";
 import AestheticStudyView from "../_components/AestheticStudyView";
 import { LoginGate } from "../_components/StudyGate";
 import { MarkStudySeen } from "../_components/StudyNewBadge";
@@ -34,7 +35,11 @@ export default async function AestheticStudyPage({ searchParams }: { searchParam
   return (
     <>
       {newPostNos(studies).includes(study.no) && <MarkStudySeen kind="aesthetic" no={study.no} />}
-      <AestheticStudyView study={study} studies={studies} />
+      <AestheticStudyView
+        study={study}
+        studies={studies}
+        comments={<StudyComments kind="aesthetic" no={study.no} user={user} />}
+      />
     </>
   );
 }

@@ -3,12 +3,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
-import { getPost } from "@/lib/communityDb";
+import { addComment, getPost } from "@/lib/communityDb";
 import {
   type Board,
   canReadBoard,
   authorNameFor,
-  MAX_COMMENT_LEN,
 } from "@/lib/community";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
@@ -45,44 +44,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: "댓글을 쓸 권한이 없습니다." }, { status: 403 });
   }
 
-  const content = String(body.content ?? "").trim();
-  if (!content) return NextResponse.json({ message: "댓글 내용을 입력해주세요." }, { status: 400 });
-  if (content.length > MAX_COMMENT_LEN) {
-    return NextResponse.json({ message: `댓글은 ${MAX_COMMENT_LEN}자 이내로 입력해주세요.` }, { status: 400 });
-  }
+  const result = await addComment({
+    postId,
+    content: body.content,
+    parentId: body.parentId,
+    authorId: user.id,
+    authorName: authorNameFor(viewer, user.firstName),
+  });
+  if (!("id" in result)) return NextResponse.json({ message: result.message }, { status: result.status });
 
-  // 대댓글이면 부모 댓글이 같은 글의 것인지 검증
-  let parentId: string | null = null;
-  if (body.parentId !== undefined && body.parentId !== null && String(body.parentId).trim()) {
-    const candidate = String(body.parentId).trim();
-    const { data: parent } = await db
-      .from("community_comments")
-      .select("id, post_id, status")
-      .eq("id", candidate)
-      .maybeSingle();
-    if (!parent || parent.post_id !== postId || parent.status !== "published") {
-      return NextResponse.json({ message: "답글을 달 댓글을 찾을 수 없습니다." }, { status: 400 });
-    }
-    parentId = candidate;
-  }
-
-  const { data, error } = await db
-    .from("community_comments")
-    .insert({
-      post_id: postId,
-      parent_id: parentId,
-      author_id: user.id,
-      author_name: authorNameFor(viewer, user.firstName),
-      content,
-      status: "published",
-    })
-    .select("id")
-    .single();
-
-  if (error) {
-    console.error("[community:comment-create]", error.message);
-    return NextResponse.json({ message: "댓글 작성에 실패했습니다." }, { status: 500 });
-  }
-
-  return NextResponse.json({ id: data.id }, { status: 201 });
+  return NextResponse.json({ id: result.id }, { status: 201 });
 }

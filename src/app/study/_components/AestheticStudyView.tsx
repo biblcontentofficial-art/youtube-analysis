@@ -3,6 +3,7 @@
  * 유튜브 영상은 그 자리에서 재생한다. 기사는 원문의 대표 사진을 원문 서버에서 바로 불러와 출처와 함께 보여 준다(소유자 요청 2026-12-24).
  * 서버 컴포넌트로만 그린다(자료가 브라우저 묶음에 들어가지 않게, src/lib/studyPrivate.ts).
  */
+import type { ReactNode } from "react";
 import { SectionHeader } from "@/components/ui/section-header";
 import { buttonClass } from "@/components/ui/button";
 import { ExternalLinkIcon } from "@/components/ui/icons";
@@ -77,7 +78,16 @@ function Item({ item, no }: { item: AestheticItem; no: number }) {
   );
 }
 
-export default function AestheticStudyView({ study, studies }: { study: AestheticStudy; studies: AestheticStudy[] }) {
+export default function AestheticStudyView({
+  study,
+  studies,
+  comments,
+}: {
+  study: AestheticStudy;
+  studies: AestheticStudy[];
+  /** 이 회차 댓글(StudyComments) */
+  comments: ReactNode;
+}) {
   const { go } = study;
   return (
     <main id="main" className="mx-auto max-w-wide px-6 pb-24 lg:px-8">
@@ -118,6 +128,8 @@ export default function AestheticStudyView({ study, studies }: { study: Aestheti
           </div>
         ) : null}
       </section>
+
+      {comments}
 
       {studies.length > 1 ? (
         <section aria-labelledby="aesthetic-list" className="pt-16 md:pt-24">

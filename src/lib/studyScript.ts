@@ -10,6 +10,48 @@ export type ScriptPart = "인트로" | "본론" | "아웃트로";
 /** 한 줄의 글 속 역할(fn: 주장·근거·사례·반론 등)과 내용. 옛 자료는 글자만 */
 export type ScriptMove = string | { fn: string; text: string };
 
+/**
+ * 구조 모양(2026-12-24부터): 원고 한 편을 도형으로 그린다. 폭은 말의 넓이(넓은 말 ↔ 구체적인 말),
+ * 칸의 놓임새는 본론을 이어 가는 방법이다. 쓰는 법은 04_스터디/글의구조_이론.md
+ */
+export type ShapeKind =
+  /** 인트로: 넓은 말에서 오늘 다룰 1가지로 좁아짐 */
+  | "narrow"
+  /** 아웃트로: 본론의 구체적인 이야기를 다시 넓힘 */
+  | "widen"
+  /** 아웃트로: 넓히지 않고 짧게 끊음 */
+  | "cut"
+  /** 본론: 순서를 바꿔도 되는 나열 */
+  | "list"
+  /** 본론: 앞이 있어야 뒤가 이해되는 순서(시간 · 원인과 결과 · 질문과 답) */
+  | "order"
+  /** 본론: 둘을 견주는 대조 */
+  | "versus";
+
+/** 모양 안의 칸. ask = 질문 · 의심(점선), answer = 이 원고의 답(흰색) */
+export type ShapeCell = string | { t: string; as: "ask" | "answer" };
+
+export interface ShapeBlock {
+  /** 인트로 · 본론 1 · 아웃트로. 구간별 흐름의 묶음 이름과 같다 */
+  at: string;
+  kind: ShapeKind;
+  /** 넓은 말(원칙 · 답 · 결론)을 하는 본론 묶음. 폭을 넓게 그린다 */
+  wide?: boolean;
+  cells: ShapeCell[];
+  /** 여기서 어떤 얘기를 했는지 한 줄 */
+  say: string;
+  points: string[];
+  /** 글에서 하는 일 */
+  job: string;
+}
+
+export interface ScriptShape {
+  name: string;
+  /** 이 원고가 왜 이 모양인지 */
+  why: string;
+  map: ShapeBlock[];
+}
+
 export interface ScriptBeat {
   /** 인트로·본론·아웃트로 중 어디에 속하는지(2026-12-09부터) */
   part?: ScriptPart;
@@ -44,6 +86,8 @@ export interface ScriptStudy {
   sections?: { name: string; title: string; summary: string; flow?: string[]; dev?: string[] }[];
   /** 글의 구조 분석: 진술 방식 · 큰 전개 방식 · 주장 위치 · 바로 쓰기 좋은 주제 */
   structure?: { label: string; value: string; points: string[] }[];
+  /** 구조를 그린 모양(2026-12-24부터, 없으면 그리지 않는다) */
+  shape?: ScriptShape;
   beats: ScriptBeat[];
   /** beats 길이 합(초) */
   total: number;
