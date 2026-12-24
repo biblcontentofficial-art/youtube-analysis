@@ -51,17 +51,14 @@ export default function ScriptStudyView({
 
       {art ? (
         <section id="script-structure" aria-labelledby="script-structure-title" className="scroll-mt-24 border-t border-line pt-10 md:pt-12">
-          <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <div className="mb-8 flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 id="script-structure-title" className="text-title text-fg md:text-h3">
-              글의 구조
-              <span className="ml-3 text-body-sm font-normal text-fg-3">
-                <span className="pointer-coarse:hidden">그림에 마우스를 올려 보세요</span>
-                <span className="hidden pointer-coarse:inline">그림을 눌러 보세요</span>
-              </span>
+              글의 구조 <span className="ml-2 text-silver">{art.shape}</span>
             </h2>
-            <Link href="/study/script/structures" className="text-body-sm font-semibold text-fg underline decoration-line-hover underline-offset-4 hover:decoration-accent">
-              다른 글의 구조 보기
-            </Link>
+            <p className="text-body-sm text-fg-3">
+              <span className="pointer-coarse:hidden">그림에 마우스를 올려 보세요</span>
+              <span className="hidden pointer-coarse:inline">그림을 눌러 보세요</span>
+            </p>
           </div>
           <ScriptStructure key={study.no} art={art} name={study.name} />
           {art.note ? <p className="mt-6 text-body-sm text-fg-3">{art.note}</p> : null}

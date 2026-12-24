@@ -1,5 +1,5 @@
 /**
- * 스터디 비공개 자료(원고 scripts.json · 글의 구조 모음 structures.json · 미감 aesthetics.json)를 읽는 한 곳. 서버에서만 쓴다.
+ * 스터디 비공개 자료(원고 scripts.json · 미감 aesthetics.json)를 읽는 한 곳. 서버에서만 쓴다.
  * 클라이언트 컴포넌트가 이 파일을 가져오면 빌드가 멈춘다(server-only). 자료가 브라우저 묶음에 들어가지 않게 하는 장치다.
  *
  * 저장소가 공개(GitHub public)라서 자료 JSON 은 저장소에 넣지 않는다(2026-12-09).
@@ -15,7 +15,7 @@ import { getSupabase } from "@/lib/supabase";
 
 const STUDY_BUCKET = "study-private";
 
-type StudyName = "scripts" | "structures" | "aesthetics";
+type StudyName = "scripts" | "aesthetics";
 
 /** 버킷에서 바로 읽는다. 실패하면 던진다(던진 오류는 캐시에 남지 않는다) */
 async function download<T>(name: StudyName): Promise<T> {

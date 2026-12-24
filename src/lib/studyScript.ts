@@ -1,9 +1,9 @@
 /**
  * 원고 스터디 자료(유료 회원 전용). 서버에서만 읽는다. 저장 위치와 캐시는 src/lib/studyPrivate.ts.
- * 자료 원본과 그림을 만드는 곳은 `썸네일,제목/04_스터디/`(scripts/NNN.json, 그림/episodes.py · library.py).
+ * 자료 원본과 그림을 만드는 곳은 `썸네일,제목/04_스터디/`(scripts/NNN.json, 그림/episodes.py).
  */
 import "server-only";
-import { privateData, privateStudy } from "@/lib/studyPrivate";
+import { privateStudy } from "@/lib/studyPrivate";
 
 /** 그림 요소. 좌표는 그림(viewBox) 기준이다. p = 몇 번째 구간의 것인지(없으면 바탕) */
 export type DrawingEl =
@@ -24,6 +24,8 @@ export interface Drawing {
 }
 
 export interface ScriptArt {
+  /** 이 원고에 맞는 글의 구조 이름. '모래시계', '역피라미드' */
+  shape: string;
   /** 어떤 영상에 맞는 구조인지 */
   use: string;
   /** '내 원고라면' 예시의 주제 */
@@ -52,22 +54,6 @@ export interface ScriptStudy {
   art?: ScriptArt;
 }
 
-/** 글의 구조 모음 한 칸 */
-export interface StructureCard {
-  name: string;
-  /** 한 줄 설명. 문장 구조는 예문 */
-  use: string;
-  parts: { name: string; text: string }[];
-  art: Drawing;
-  /** 같은 구조를 쓴 원고 회차 */
-  eps?: number[];
-}
-
-export interface StructureLibrary {
-  groups: { id: string; title: string; from: string; cards: StructureCard[] }[];
-  sources: { name: string; url: string }[];
-}
-
 const store = privateStudy<ScriptStudy>("scripts");
 
 /** 원고 회차 번호와 날짜. 읽지 못하면 빈 목록 */
@@ -75,6 +61,3 @@ export const getScriptPosts = store.getPosts;
 
 /** 최신 회차가 맨 앞. 읽지 못하면 빈 목록(페이지는 PaidGate 를 그린다) */
 export const getScriptStudies = store.getAll;
-
-/** 글의 구조 모음. 읽지 못하면 null */
-export const getStructures = privateData<StructureLibrary>("structures");
