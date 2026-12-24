@@ -73,7 +73,7 @@ const WITH_BIBL: NavItem[] = withoutHiddenServices([
 const DIY: NavItem[] = [
   { href: "/trend-search", label: "유튜브 트렌드 서치", match: (p) => APP_TOOL_ROUTES.some((b) => under(p, b)) },
   { href: "/community", label: "자료 다운로드", match: (p) => under(p, "/community") },
-  // 비블 스터디(소유자 요청 2026-12-09): 썸네일 스터디(로그인 회원) · 원고 스터디(유료 회원) · 미감 스터디(로그인 회원) 탭
+  // 비블 스터디(소유자 요청 2026-12-09): 썸네일 스터디(로그인 회원) · 미감 스터디(로그인 회원) · 원고 스터디(유료 회원) 탭
   { href: "/study", label: "콘텐츠 스터디", match: (p) => under(p, "/study") },
   // 강의듣기(소유자 요청 2026-12-21): 팀비블 VOD 강의실. 열람은 팀비블 멤버만(아래 useClassroomAccess · 강의실 페이지)
   { href: "/classroom/teambibl", label: "팀비블 강의실", prefetch: false, match: (p) => under(p, "/classroom") },
@@ -272,7 +272,7 @@ export default function SiteNav({ studyPosts }: { studyPosts: StudyPost[] }) {
     },
     {
       title: "직접 하기",
-      items: [DIY[0], DIY[1], withNew(STUDY_THUMB), withNew(STUDY_SCRIPT), withNew(STUDY_AESTHETIC), CLASSROOM, ...(showPricing ? [PRICING] : [])],
+      items: [DIY[0], DIY[1], withNew(STUDY_THUMB), withNew(STUDY_AESTHETIC), withNew(STUDY_SCRIPT), CLASSROOM, ...(showPricing ? [PRICING] : [])],
     },
   ];
 
