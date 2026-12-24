@@ -41,16 +41,16 @@ function Item({ item, no }: { item: AestheticItem; no: number }) {
     { label: "볼 만한 이유", text: item.why },
     { label: "따라 해 보기", text: item.use, key: true },
   ];
+  const media = item.videoId ? (
+    <StudyVideoPlayer key={item.videoId} id={item.videoId} title={item.title} image={thumb(item.videoId)} alt="" duration={`${item.min}분`} />
+  ) : item.image ? (
+    <Photo item={item} image={item.image} />
+  ) : null;
   return (
-    <article className="grid gap-8 border-t border-line py-10 md:py-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
-      <div className="min-w-0">
-        {item.videoId ? (
-          <StudyVideoPlayer key={item.videoId} id={item.videoId} title={item.title} image={thumb(item.videoId)} alt="" duration={`${item.min}분`} />
-        ) : item.image ? (
-          <Photo item={item} image={item.image} />
-        ) : null}
-      </div>
-      <div className="min-w-0">
+    // 사진이 없는 글은 왼쪽을 비워 두지 않고 글만 한 칸으로 놓는다
+    <article className={`grid gap-8 border-t border-line py-10 md:py-14 ${media ? "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12" : ""}`}>
+      {media ? <div className="min-w-0">{media}</div> : null}
+      <div className="min-w-0 max-w-reading">
         <p className="tnum text-body-sm text-fg-3">
           {item.pick ? <span className="font-semibold text-fg">시간 없으면 이것부터 · </span> : null}
           {item.site} · {item.lang} · {item.min}분
