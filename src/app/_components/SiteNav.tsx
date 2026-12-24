@@ -126,7 +126,7 @@ const opensElsewhere = (e: React.MouseEvent) => e.button !== 0 || e.metaKey || e
 /** 스터디 탭(시트·모바일 메뉴 줄에서는 따로 보인다. 데스크톱은 '스터디' 하나 → /study 안에서 탭) */
 const STUDY_THUMB: NavItem = { href: "/study", label: "썸네일 스터디", match: (p) => under(p, "/study") && !under(p, "/study/script") && !under(p, "/study/aesthetic") };
 const STUDY_SCRIPT: NavItem = { href: "/study/script", label: "원고 스터디", match: (p) => under(p, "/study/script") };
-/** 미감 스터디(소유자 요청 2026-12-23, 로그인 회원). 휴대폰 빠른 메뉴는 다섯 칸이 꽉 차서 메뉴 시트와 스터디 탭에만 둔다 */
+/** 미감 스터디(소유자 요청 2026-12-23, 로그인 회원). 휴대폰 빠른 메뉴의 마지막 칸은 원고 대신 미감이다(2026-12-24 소유자 요청). 원고는 메뉴 시트와 스터디 탭에 있다 */
 const STUDY_AESTHETIC: NavItem = { href: "/study/aesthetic", label: "미감 스터디", match: (p) => under(p, "/study/aesthetic") };
 const CONSULT = WITH_BIBL.find((i) => i.href === "/teambibl")!;
 
@@ -139,7 +139,7 @@ const MOBILE_QUICK: { item: NavItem; lines: [string, string?] }[] = [
   { item: DIY[1], lines: ["자료", "다운로드"] },
   { item: CONSULT, lines: ["1:1 유튜브", "컨설팅"] },
   { item: STUDY_THUMB, lines: ["썸네일", "스터디"] },
-  { item: STUDY_SCRIPT, lines: ["원고", "스터디"] },
+  { item: STUDY_AESTHETIC, lines: ["미감", "스터디"] },
 ];
 
 const QUICK_CELL =

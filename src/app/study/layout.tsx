@@ -19,7 +19,7 @@ export default function StudyLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-canvas">
       <div className="mx-auto max-w-wide px-6 pt-8 md:pt-12 lg:px-8">
-        <SectionHeader caption="썸네일, 원고, 미감 모두 매주 한 회씩 올라옵니다" label="STUDY" />
+        <SectionHeader caption="썸네일, 미감, 원고 모두 매주 한 회씩 올라옵니다" label="STUDY" />
         <h1 className="text-h3 text-fg md:text-h2">비블 스터디</h1>
         <StudyTabs />
       </div>
