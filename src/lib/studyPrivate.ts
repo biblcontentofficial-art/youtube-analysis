@@ -28,8 +28,8 @@ async function download<T>(name: StudyName): Promise<T> {
 
 /** 자료 하나를 10분 캐시로 읽는 함수. 읽지 못하면 null */
 export function privateData<T>(name: StudyName): () => Promise<T | null> {
-  // 자료의 모양이 바뀌면 아래 번호(v4)를 올려 배포한다. 안 올리면 새 화면이 최대 10분 동안 옛 자료를 그린다
-  const cached = unstable_cache(() => download<T>(name), [`study-${name}-v4`], { revalidate: 600, tags: [`study-${name}`] });
+  // 자료의 모양이 바뀌면 아래 번호(v5)를 올려 배포한다. 안 올리면 새 화면이 최대 10분 동안 옛 자료를 그린다
+  const cached = unstable_cache(() => download<T>(name), [`study-${name}-v5`], { revalidate: 600, tags: [`study-${name}`] });
   return async () => {
     // 개발 서버: 버킷에 올리기 전에 로컬 파일로 미리 본다(git 에는 없음)
     if (process.env.NODE_ENV === "development") {
