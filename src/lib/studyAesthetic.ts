@@ -16,7 +16,6 @@ export interface AestheticItem {
   pick?: boolean;
   what: string;
   why: string;
-  use: string;
   /** 유튜브 영상이면 그 자리에서 재생한다 */
   videoId?: string;
   /** 기사 대표 사진(og:image). 복사해 두지 않고 원문 서버에서 바로 불러온다. 주소는 next.config.mjs 의 STUDY_PHOTO_HOSTS 안에 있어야 한다 */
@@ -31,8 +30,7 @@ export interface AestheticStudy {
   axis: string;
   lead: string;
   items: AestheticItem[];
-  question: string;
-  go?: { url: string; title: string; text: string };
+  go?: { url: string; title: string; text: string; site?: string; image?: AestheticItem["image"] };
 }
 
 const store = privateStudy<AestheticStudy>("aesthetics");

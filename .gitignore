@@ -45,6 +45,7 @@ next-env.d.ts
 
 # 원고 스터디 유료 자료: 공개 저장소에 넣지 않는다(Supabase Storage study-private 에서 읽음)
 src/content/study/scripts.json
+src/content/study/structures.json
 # 미감 스터디 자료(팀비블 전용)도 같은 버킷에서 읽는다
 src/content/study/aesthetics.json
 

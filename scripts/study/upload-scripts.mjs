@@ -1,14 +1,14 @@
 /**
- * 스터디 비공개 자료를 Supabase Storage 비공개 버킷에 올린다. scripts = 원고(유료 회원), aesthetics = 미감(로그인 회원).
+ * 스터디 비공개 자료를 Supabase Storage 비공개 버킷에 올린다. scripts = 원고, structures = 글의 구조 모음(유료 회원), aesthetics = 미감(로그인 회원).
  * 저장소가 공개라서 이 JSON 은 git 에 넣지 않는다. 사이트는 src/lib/studyPrivate.ts 가 이 버킷에서 읽는다(10분 캐시).
  *
- *   node scripts/study/upload-scripts.mjs [scripts|aesthetics]   (안 적으면 scripts)
+ *   node scripts/study/upload-scripts.mjs [scripts|structures|aesthetics]   (안 적으면 scripts)
  */
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
 const NAME = process.argv[2] ?? "scripts";
-if (!["scripts", "aesthetics"].includes(NAME)) throw new Error(`모르는 자료: ${NAME}`);
+if (!["scripts", "structures", "aesthetics"].includes(NAME)) throw new Error(`모르는 자료: ${NAME}`);
 
 const env = Object.fromEntries(
   readFileSync(".env.local", "utf8")

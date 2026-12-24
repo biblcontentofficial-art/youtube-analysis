@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     url: "https://bibllab.com",
     title: "비블랩 (bibl lab) - 유튜브 키워드·채널 분석 도구",
     description:
-      "비블랩 · 유튜브 키워드 트렌드 분석, 채널 찾기, 영상 수집. 크리에이터를 위한 데이터 인사이트.",
+      "비블랩 · 유튜브 키워드 트렌드 분석, 채널 찾기, 영상 수집. 크리에이터들을 위한 인사이트.",
   },
   twitter: {
     card: "summary_large_image",
@@ -345,7 +345,7 @@ function SiteFooter() {
             <Link href="/" aria-label="bibl lab 홈" className="inline-flex h-11 items-center rounded-md">
               <Logo variant="footer" />
             </Link>
-            <p className="mt-4 max-w-xs text-body-sm text-fg-3">유튜브 트렌드 분석 도구 · 크리에이터를 위한 데이터 인사이트</p>
+            <p className="mt-4 max-w-xs text-body-sm text-fg-3">유튜브 콘텐츠 분석, 크리에이터들을 위한 인사이트</p>
           </div>
           {FOOTER_GROUPS.map((group, gi) => (
             <div key={group.title} className="lg:col-span-3">

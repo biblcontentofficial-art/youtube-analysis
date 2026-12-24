@@ -81,7 +81,7 @@ export async function GET() {
   <channel>
     <title>비블랩 (bibl lab)</title>
     <link>${baseUrl}</link>
-    <description>유튜브 키워드·채널 분석 도구. 크리에이터를 위한 데이터 인사이트.</description>
+    <description>유튜브 콘텐츠 분석, 크리에이터들을 위한 인사이트.</description>
     <language>ko</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
 ${items}
