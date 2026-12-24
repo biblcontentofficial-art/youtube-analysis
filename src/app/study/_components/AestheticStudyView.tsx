@@ -1,5 +1,5 @@
 /**
- * 미감 스터디 한 회차(팀비블 전용): 이번 주 주제 → 볼 것 셋(볼 것 · 왜 좋은가 · 내 채널에 쓰기) → 이번 주 질문 → 지난 회차.
+ * 미감 스터디 한 회차(팀비블 전용): 이번 주 주제 → 기사·영상 셋(내용 · 볼 만한 이유 · 따라 해 보기) → 이번 주 질문 → 지난 회차.
  * 유튜브 영상은 그 자리에서 재생한다. 기사 사진은 남의 저작물이라 싣지 않고, 대표 사진의 색 비율만 보여 주고 원문으로 보낸다.
  * 서버 컴포넌트로만 그린다(자료가 브라우저 묶음에 들어가지 않게, src/lib/studyPrivate.ts).
  */
@@ -24,16 +24,16 @@ function ColorBar({ colors }: { colors: { hex: string; pct: number }[] }) {
           <span key={c.hex} style={{ backgroundColor: c.hex, flexGrow: c.pct }} className="basis-0" />
         ))}
       </div>
-      <figcaption className="mt-3 text-body-sm text-fg-3">대표 사진에서 넓은 자리를 차지하는 색부터 차례로 놓았습니다</figcaption>
+      <figcaption className="mt-3 text-body-sm text-fg-3">대표 사진에 많이 쓰인 색 순서입니다</figcaption>
     </figure>
   );
 }
 
 function Item({ item, no }: { item: AestheticItem; no: number }) {
   const rows = [
-    { label: "볼 것", text: item.what },
-    { label: "왜 좋은가", text: item.why },
-    { label: "내 채널에 쓰기", text: item.use, key: true },
+    { label: "내용", text: item.what },
+    { label: "볼 만한 이유", text: item.why },
+    { label: "따라 해 보기", text: item.use, key: true },
   ];
   return (
     <article className="grid gap-8 border-t border-line py-10 md:py-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
@@ -46,7 +46,7 @@ function Item({ item, no }: { item: AestheticItem; no: number }) {
       </div>
       <div className="min-w-0">
         <p className="tnum text-body-sm text-fg-3">
-          {item.pick ? <span className="font-semibold text-fg">하나만 본다면 · </span> : null}
+          {item.pick ? <span className="font-semibold text-fg">시간 없으면 이것부터 · </span> : null}
           {item.site} · {item.lang} · {item.min}분
         </p>
         <h3 className="mt-2 text-title text-fg md:text-h3">
@@ -62,7 +62,7 @@ function Item({ item, no }: { item: AestheticItem; no: number }) {
           ))}
         </dl>
         <a href={item.url} target="_blank" rel="noopener noreferrer" className={`${buttonClass({ variant: "secondary" })} mt-7`}>
-          {item.videoId ? "유튜브에서 보기" : "원문에서 사진과 글 보기"}
+          {item.videoId ? "유튜브에서 보기" : "원문 보러 가기"}
           <ExternalLinkIcon size={16} />
           <span className="sr-only">(새 창)</span>
         </a>
@@ -77,7 +77,7 @@ export default function AestheticStudyView({ study, studies }: { study: Aestheti
     <main id="main" className="mx-auto max-w-wide px-6 pb-24 lg:px-8">
       <section aria-labelledby="aesthetic-title" className="py-10 md:py-14">
         <p className="tnum text-body-sm text-fg-3">
-          {study.no}회 · {study.date} · 모두 {study.items.reduce((a, i) => a + i.min, 0)}분
+          {study.no}회 · {study.date} · 다 보면 {study.items.reduce((a, i) => a + i.min, 0)}분
         </p>
         <h2 id="aesthetic-title" className="mt-3 text-h2 text-fg md:text-h1">
           {study.axis}
@@ -96,7 +96,7 @@ export default function AestheticStudyView({ study, studies }: { study: Aestheti
         </div>
         {go ? (
           <div>
-            <h2 className="text-body-sm font-semibold text-fg-3">직접 가 보기</h2>
+            <h2 className="text-body-sm font-semibold text-fg-3">가 볼 만한 곳</h2>
             <a
               href={go.url}
               target="_blank"
@@ -114,7 +114,7 @@ export default function AestheticStudyView({ study, studies }: { study: Aestheti
 
       {studies.length > 1 ? (
         <section aria-labelledby="aesthetic-list" className="pt-16 md:pt-24">
-          <SectionHeader caption="매주 한 회씩 쌓입니다" label="ARCHIVE" />
+          <SectionHeader caption="지난 회차도 모두 볼 수 있습니다" label="ARCHIVE" />
           <h2 id="aesthetic-list" className="mb-8 text-h3 text-fg md:text-h2">
             전체 회차
           </h2>

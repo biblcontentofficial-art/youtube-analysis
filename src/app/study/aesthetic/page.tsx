@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "미감 스터디 · 비블 스터디",
-  description: "보는 눈을 기르는 읽을거리와 영상을 매주 골라 정리합니다.",
+  description: "썸네일과 촬영에 참고할 만한 기사와 영상을 매주 골라 소개합니다.",
 };
 
 export default async function AestheticStudyPage({ searchParams }: { searchParams: { ep?: string | string[] } }) {
