@@ -2,7 +2,7 @@
  * 회원이 아직 보지 않은 새 스터디 회차. 서버 전용.
  * 본 회차는 계정마다 Redis 집합에 적는다(study:seen:<회원 ID> → 'thumb:9', 'script:9'). 표시 기간이 3일이라
  * 7일 뒤 저절로 지워지게 두고 DB 표는 만들지 않는다.
- * 원고·미감 스터디를 볼 수 없는 회원에게는 그 회차를 세지 않는다(세면 N 을 없앨 방법이 없다).
+ * 원고 스터디를 볼 수 없는 회원에게는 그 회차를 세지 않는다(세면 N 을 없앨 방법이 없다).
  */
 import "server-only";
 import { getEpisodes } from "@/lib/study";
@@ -54,10 +54,10 @@ export async function getStudyUnseen(mark?: { kind: StudyKind; no: number }): Pr
   const aesthetic = newPostNos(aestheticPosts);
   if (!thumb.length && !script.length && !aesthetic.length) return { thumb, script, aesthetic };
 
-  const { user, canScript, canAesthetic } = await getStudyAccess();
+  const { user, canScript } = await getStudyAccess();
   if (!user) return { thumb, script: [], aesthetic: [] };
 
-  const fresh: StudyUnseen = { thumb, script: canScript ? script : [], aesthetic: canAesthetic ? aesthetic : [] };
+  const fresh: StudyUnseen = { thumb, script: canScript ? script : [], aesthetic };
   if (STUDY_KINDS.every((k) => !fresh[k].length)) return fresh;
   const seen = await readSeen(user.id, mark && fresh[mark.kind].includes(mark.no) ? member(mark.kind, mark.no) : null);
   const left = (kind: StudyKind) => fresh[kind].filter((no) => !seen.has(member(kind, no)));

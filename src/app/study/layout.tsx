@@ -1,6 +1,6 @@
 /**
  * /study 비블 스터디 공통 틀 (소유자 요청 2026-12-09).
- * 탭 3개: 썸네일 스터디(/study, 로그인 회원) · 원고 스터디(/study/script, 유료 회원) · 미감 스터디(/study/aesthetic, 팀비블 등급, 2026-12-23).
+ * 탭 3개: 썸네일 스터디(/study, 로그인 회원) · 원고 스터디(/study/script, 유료 회원) · 미감 스터디(/study/aesthetic, 로그인 회원, 2026-12-24).
  * 권한은 각 페이지가 getStudyAccess 로 확인한다. 이 레이아웃은 머리와 탭만 그리고 인증을 읽지 않는다.
  */
 import type { Metadata } from "next";

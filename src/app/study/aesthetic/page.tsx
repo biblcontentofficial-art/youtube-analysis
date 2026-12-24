@@ -1,6 +1,6 @@
 /**
- * /study/aesthetic 미감 스터디. 팀비블 등급 회원과 운영진만 본다(소유자 요청 2026-12-23, src/lib/studyAccess.ts canAesthetic).
- * 권한이 없으면 자료를 읽지 않고 안내 화면만 그린다. 자료는 서버에서만 다룬다(src/lib/studyAesthetic.ts).
+ * /study/aesthetic 미감 스터디. 로그인한 회원 누구나 본다(소유자 요청 2026-12-24, 썸네일 스터디와 같다).
+ * 로그인하지 않았으면 자료를 읽지 않고 안내 화면만 그린다. 자료는 서버에서만 다룬다(src/lib/studyAesthetic.ts).
  */
 import type { Metadata } from "next";
 import { getStudyAccess } from "@/lib/studyAccess";
@@ -8,7 +8,7 @@ import { pickByNo } from "@/lib/study";
 import { newPostNos } from "@/lib/studyNew";
 import { getAestheticStudies } from "@/lib/studyAesthetic";
 import AestheticStudyView from "../_components/AestheticStudyView";
-import { LoginGate, TeamGate } from "../_components/StudyGate";
+import { LoginGate } from "../_components/StudyGate";
 import { MarkStudySeen } from "../_components/StudyNewBadge";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +19,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AestheticStudyPage({ searchParams }: { searchParams: { ep?: string | string[] } }) {
-  const { user, canAesthetic } = await getStudyAccess();
+  const { user } = await getStudyAccess();
   if (!user) return <LoginGate kind="aesthetic" />;
-  if (!canAesthetic) return <TeamGate />;
 
   const studies = await getAestheticStudies();
   const study = pickByNo(studies, searchParams.ep);
