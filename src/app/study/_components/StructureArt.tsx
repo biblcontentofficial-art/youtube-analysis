@@ -8,7 +8,8 @@
 import { cx } from "@/components/ui/button";
 import type { Drawing, DrawingEl } from "@/lib/studyScript";
 
-function El({ e, on }: { e: DrawingEl; on: boolean }) {
+/** past = 고른 구간보다 앞에서 이미 읽은 길. 선을 밝혀 어디까지 왔는지 보인다 */
+function El({ e, on, past }: { e: DrawingEl; on: boolean; past?: boolean }) {
   if (e.k === "text")
     return (
       <text
@@ -31,10 +32,10 @@ function El({ e, on }: { e: DrawingEl; on: boolean }) {
         strokeWidth={e.sw ?? 1.5}
         strokeDasharray={e.dash ? "5 5" : undefined}
         strokeLinecap="round"
-        className={cx("transition-colors", on ? "stroke-accent" : "stroke-line-control")}
+        className={cx("transition-colors", on ? "stroke-accent" : past ? "stroke-fg-1" : "stroke-line-control")}
       />
     );
-  if (e.k === "dot") return <path d={e.d} className={cx("transition-colors", on ? "fill-accent" : "fill-line-control")} />;
+  if (e.k === "dot") return <path d={e.d} className={cx("transition-colors", on ? "fill-accent" : past ? "fill-fg-1" : "fill-line-control")} />;
   return (
     <path
       d={e.d}
@@ -55,6 +56,7 @@ export default function StructureArt({
   active,
   onPick,
   label,
+  flow,
   className,
 }: {
   art: Drawing;
@@ -63,6 +65,8 @@ export default function StructureArt({
   active: number | null;
   onPick: (i: number) => void;
   label: string;
+  /** 흐름 그림이면 고른 구간까지 온 길을 밝힌다 */
+  flow?: boolean;
   className?: string;
 }) {
   return (
@@ -92,7 +96,7 @@ export default function StructureArt({
               }
             }}
           >
-            {art.els.map((e, k) => (e.p === i ? <El key={k} e={e} on={on} /> : null))}
+            {art.els.map((e, k) => (e.p === i ? <El key={k} e={e} on={on} past={flow && active !== null && i < active} /> : null))}
           </g>
         );
       })}
